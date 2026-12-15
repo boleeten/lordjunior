@@ -58,12 +58,11 @@ function deptBranding(dept: Department, supabaseUrl?: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // VITE_DEPT: 어느 부서로 빌드할지 (Vercel 환경 변수 또는 .env). 없으면 초등부
   const env = { ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env };
-  const dept = getDept(env.VITE_DEPT);
+  const dept = getDept();
   return {
     plugins: [react(), versionFile(), deptBranding(dept, env.VITE_SUPABASE_URL)],
     define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
-    server: { port: 5183 },
+    server: { port: 5192 },
   };
 });

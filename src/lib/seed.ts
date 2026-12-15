@@ -2,9 +2,9 @@
 import { addWeeks, currentSunday, sundaysOfYear, ym } from "./date";
 import { classLong, classShort, GRADES, GROUPS } from "../config/dept";
 
-// 데모 데이터는 부서의 앞 세 학년으로 만든다 (초등부: 4·5·6학년)
+// 데모 데이터는 1·2·3학년으로 만든다
 const SG = [0, 1, 2].map((i) => GRADES[Math.min(i, GRADES.length - 1)]);
-/** 초등부 기준으로 적은 반 id("g1-4-1")를 이 부서의 반 id로 바꾼다 */
+/** 아래 예시는 학년을 4·5·6으로 적어 두었다. 이 부서의 반 id로 바꾼다 ("g1-4-1" → "g1-1-1") */
 const cid = (k: string) => { const [, g, gr, no] = k.match(/^g(\d)-(\d)-(\d)$/)!; return `g${g}-${SG[+gr - 4]}-${no}`; };
 import type { Assignment, ClassRoom, Data, Mark, Role, Student, User } from "./types";
 
@@ -111,7 +111,7 @@ export function buildSeed(): Data {
         id: `s${sid++}`,
         name,
         gender: sid % 2 ? "남" : "여",
-        birthDate: r() < 0.1 ? null : `${+cur.slice(0, 4) - 6 - (c.grade || 5)}-${String(1 + Math.floor(r() * 12)).padStart(2, "0")}-${String(1 + Math.floor(r() * 28)).padStart(2, "0")}`,
+        birthDate: r() < 0.1 ? null : `${+cur.slice(0, 4) - 6 - (c.grade || 2)}-${String(1 + Math.floor(r() * 12)).padStart(2, "0")}-${String(1 + Math.floor(r() * 28)).padStart(2, "0")}`,
         classId: c.id,
         status: c.grade === 0 ? "새친구" : "등록",
         phone: r() < 0.15 ? "" : phone("2345"),

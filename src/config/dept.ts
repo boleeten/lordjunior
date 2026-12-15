@@ -1,11 +1,11 @@
 // 이 배포의 부서. 화면 코드는 여기서만 부서 정보를 가져온다.
 import { classLongLabel, classShortLabel, getDept, gradeLabel } from "./departments.js";
 
-export const DEPT = getDept(import.meta.env.VITE_DEPT);
+export const DEPT = getDept();
 
-/** "주님의교회 초등부" */
+/** "주님의교회 유년부" */
 export const DEPT_TITLE = `${DEPT.church} ${DEPT.name}`;
-/** 학년 숫자 목록 (예: [4, 5, 6]) */
+/** 학년 숫자 목록 (예: [1, 2, 3]) */
 export const GRADES = DEPT.grades.map((g) => g.value);
 /** 졸업 학년 (마지막 학년) */
 export const LAST_GRADE = GRADES[GRADES.length - 1];

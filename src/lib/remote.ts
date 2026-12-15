@@ -1,5 +1,5 @@
 // Supabase 연동. 환경 변수가 없으면 모든 함수가 아무 일도 하지 않고, 앱은 데모 모드로 동작한다.
-// 로그인 아이디는 Supabase Auth의 이메일 `${아이디}@attendance.local` 로 매핑한다.
+// 로그인 아이디는 Supabase Auth의 이메일 `${아이디}@junior.attendance.local` 로 매핑한다.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { makeThumb } from "./image";
 import { thumbPath } from "./thumb";
@@ -9,10 +9,11 @@ import type { Data, Mark, MessageReceipt, NoteComment, TeacherMessage, User } fr
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const remoteEnabled = Boolean(url && key);
-const sb: SupabaseClient | null = remoteEnabled ? createClient(url!, key!) : null;
+// 초등부와 같은 Supabase 프로젝트를 쓰지만 유년부는 junior 스키마만 읽고 쓴다 (public 은 초등부 것)
+const sb: SupabaseClient<any, any, any> | null = remoteEnabled ? createClient(url!, key!, { db: { schema: "junior" } }) : null;
 
-const EMAIL_DOMAIN = "attendance.local";
-const MSG_BUCKET = "message-images";
+const EMAIL_DOMAIN = "junior.attendance.local";
+const MSG_BUCKET = "junior-message-images";
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 const mapKeys = (o: Record<string, unknown>, f: (k: string) => string) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [f(k), v]));
@@ -223,9 +224,9 @@ export const remote = {
   live(onChange: (c: LiveChange) => void, onResync: () => void): () => void {
     if (!sb) return () => undefined;
     let ready = false;
-    const ch = sb.channel("attendance-live");
+    const ch = sb.channel("junior-attendance-live");
     for (const table of LIVE_TABLES)
-      ch.on("postgres_changes", { event: "*", schema: "public", table }, (p) => {
+      ch.on("postgres_changes", { event: "*", schema: "junior", table }, (p) => {
         const deleted = p.eventType === "DELETE";
         onChange({ table, deleted, row: (deleted ? p.old : p.new) as MarkRow });
       });

@@ -7,7 +7,7 @@
 import { randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-const EMAIL_DOMAIN = "attendance.local";
+const EMAIL_DOMAIN = "junior.attendance.local";
 const LOGIN_ID = /^[a-z0-9_]{4,20}$/;
 
 /** 고정 임시 비밀번호(TEMP_PASSWORD)가 있으면 그것을, 없으면 헷갈리는 글자(0/O, 1/l/I)를 뺀 영문 6자 + 숫자 4자 */
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return fail(res, 405, "POST만 지원합니다.");
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return fail(res, 503, "서버에 Supabase 키가 설정되지 않았습니다. 관리자에게 문의해 주세요.");
-  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "junior" }, auth: { persistSession: false, autoRefreshToken: false } });
 
   // ── 요청한 사람 확인 ──
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");

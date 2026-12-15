@@ -8,8 +8,7 @@ import * as webpushModule from "web-push";
 import { createClient } from "@supabase/supabase-js";
 import { classLongLabel, classShortLabel, getDept } from "../src/config/departments.js";
 
-// 이 배포의 부서 (환경 변수 VITE_DEPT, 없으면 초등부)
-const DEPT = getDept(process.env.VITE_DEPT);
+const DEPT = getDept();
 
 // 번들 방식에 따라 default 내보내기가 없을 수 있어 둘 다 받는다
 const webpush = webpushModule.default ?? webpushModule;
@@ -46,7 +45,7 @@ export default async function handler(req, res) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
     return res.status(503).json({ error: "푸시 알림에 필요한 환경 변수가 설정되지 않았습니다." });
   }
-  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "junior" }, auth: { persistSession: false } });
   webpush.setVapidDetails("mailto:admin@attendance.local", VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");

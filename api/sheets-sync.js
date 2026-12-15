@@ -65,7 +65,7 @@ export default async function handler(req, res) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return fail(res, 503, "서버에 Supabase 키가 설정되지 않았습니다.");
   const { sa, problem } = serviceAccount();
   if (problem) console.error("[sheets-sync]", problem);
-  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "junior" }, auth: { persistSession: false, autoRefreshToken: false } });
 
   // ── 요청한 사람 확인: 관리자만 ──
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");

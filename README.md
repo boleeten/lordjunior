@@ -1,4 +1,12 @@
-# 주님의교회 초등부 출석관리
+# 주님의교회 유년부 출석관리
+
+초등부 출석앱(`church-attendance`, 커밋 268f943)을 복사해 만든 별도 앱입니다 (2026-12-15). 코드·저장소·배포는 초등부와 따로이고, **Supabase 프로젝트는 초등부와 같은 `church-attendance` 를 쓰되 유년부 데이터는 `junior` 스키마에만** 둡니다. 초등부는 `public` 스키마이며 이 앱은 읽지도 쓰지도 않습니다.
+
+- 반 구성: 1~3학년. 1부는 학년마다 4개 반, 2부는 학년마다 3개 반, 새친구반은 부마다 1개 (모두 23개)
+- 로그인 이메일은 `아이디@junior.attendance.local` (초등부 계정과 겹치지 않게 함). 사진 저장소 버킷은 `junior-message-images`
+- 푸시 키(VAPID)와 `CRON_SECRET`, 구글 시트는 초등부 것을 쓰지 말고 유년부용을 새로 만듭니다
+- 같은 프로젝트라 무료 한도(DB 500MB, 파일 1GB, 전송량)와 Supabase 서버 자체는 초등부와 함께 씁니다
+- 아이콘은 임시(초등부 꽃의 색만 바꿈)입니다
 
 교사용·부장교사용 모바일 화면과 관리자용 웹 화면을 가진 출석관리 웹앱입니다. React + Vite + TypeScript로 만들었고, Vercel에 정적 사이트로 배포합니다.
 
@@ -20,18 +28,7 @@ npm run build
 | 데모 모드 | 환경 변수 없음 (기본) | 가상의 예시 데이터. 입력 내용은 각자의 브라우저(localStorage)에만 저장되고 다른 사람과 공유되지 않습니다. |
 | 실제 DB 모드 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 설정 | Supabase(PostgreSQL)에 저장되고 권한 정책(RLS)이 적용됩니다. |
 
-### 부서별 배포 (`VITE_DEPT`)
-
-같은 코드를 부서마다 따로 배포합니다. 부서 이름·학년 구성은 [`src/config/departments.js`](src/config/departments.js)에 있고, 환경 변수 `VITE_DEPT`로 어느 부서인지 정합니다 (없으면 초등부).
-
-| `VITE_DEPT` | 부서 | 학년 |
-|---|---|---|
-| (없음) / `elementary` | 초등부 | 4~6학년 |
-| `kids` | 유년부 | 1~3학년 (초안) |
-| `infant` | 영아부 | 0~3세 (초안) |
-| `youth` | 청소년부 | 중1~고3 (초안) |
-
-새 부서는 Vercel 프로젝트와 Supabase 프로젝트를 따로 만들고, Vercel 환경 변수에 `VITE_DEPT`와 그 부서의 Supabase 키를 넣습니다. `supabase/*.sql`은 날짜 순서대로 실행합니다.
+부서 이름·학년 구성은 [`src/config/departments.js`](src/config/departments.js)에 있습니다. 이 저장소는 유년부 전용이라 부서를 고르는 환경 변수는 없습니다. `lordjunior-admin.`으로 시작하는 주소로 들어온 관리자는 바로 관리자 화면으로 갑니다.
 
 데모 모드의 로그인 화면에는 교사·부장교사·관리자 데모 계정 버튼이 있습니다. 데모 계정 비밀번호는 `src/lib/seed.ts`에 있습니다.
 
@@ -39,22 +36,22 @@ npm run build
 
 ## 실제 DB(Supabase)로 전환하기
 
-1. Supabase에서 새 프로젝트를 만듭니다.
-2. SQL Editor에서 `supabase/schema.sql` 전체를 실행합니다. 테이블, 권한 정책, 기본 반 편성(21개 반)이 만들어집니다.
-3. Authentication → Users 에서 첫 관리자(목사님) 계정을 만듭니다. 이메일은 `아이디@attendance.local` 형식으로 넣습니다. 예: `pastor_han@attendance.local`
+1. 초등부와 같은 `church-attendance` Supabase 프로젝트를 씁니다 (새 프로젝트를 만들지 않습니다).
+2. SQL Editor에서 `supabase/schema.sql` 전체를 실행합니다. `junior` 스키마에 테이블, 권한 정책, 실시간 설정과 처음 반 23개가 만들어집니다. 그다음 Settings → Data API → Exposed schemas 에 `junior` 를 **더합니다** (`public` 을 빼면 초등부 앱이 멈춥니다).
+3. Authentication → Users 에서 첫 관리자(목사님) 계정을 만듭니다. 이메일은 `아이디@junior.attendance.local` 형식으로 넣습니다. 예: `pastor_han@junior.attendance.local`
 4. 방금 만든 사용자의 프로필을 넣습니다. (사용자를 만들 때 "Auto Confirm User"를 켜야 로그인됩니다.)
 
    ```sql
-   insert into public.profiles (id, login_id, name, roles, title, must_change_password)
+   insert into junior.profiles (id, login_id, name, roles, title, must_change_password)
    select id, 'pastor_han', '한요한', '{owner,super}', '목사님', false
-   from auth.users where email = 'pastor_han@attendance.local';
+   from auth.users where email = 'pastor_han@junior.attendance.local';
    ```
 
 5. Vercel 프로젝트의 Environment Variables에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 넣고 다시 배포합니다.
 
 ### 실제 DB 모드에서 아직 되지 않는 것
 
-`supabase/schema.sql`의 테이블·권한 정책은 로컬 Postgres(PGlite)에서 역할별로 시험했습니다(교사는 담당 반만, 권한 올리기 차단 등). 다만 **실제 Supabase 프로젝트와 앱을 연결한 상태로는 아직 검증되지 않았습니다.** 처음 연결할 때 로그인, 출석 저장, 교사별 조회 범위를 꼭 확인하세요. 아래 기능은 서버 쪽 작업이 더 필요합니다.
+`supabase/schema.sql`의 테이블·권한 정책은 로컬 Postgres(PGlite)에서 시험했습니다(교사는 담당 반만, 권한 올리기 차단, 초등부와 유년부가 서로의 데이터를 못 봄, 실행 전후 `public` 변화 없음). 다만 **실제 Supabase 프로젝트와 앱을 연결한 상태로는 아직 검증되지 않았습니다.** 처음 연결할 때 로그인, 출석 저장, 교사별 조회 범위를 꼭 확인하세요. 아래 기능은 서버 쪽 작업이 더 필요합니다.
 
 - **계정 생성·비밀번호 초기화**: `api/admin-users.js`(Vercel 서버 함수)가 처리합니다. Vercel 환경 변수에 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(Supabase secret 키, Production 전용)가 있어야 동작합니다. 함수는 요청한 사람이 관리자인지와 대상 계정을 다룰 권한(목사님 계정은 초기화 불가, 최고 관리자 계정은 최고 관리자만)을 먼저 확인합니다. 새 계정은 교사·부장교사 권한으로만 만들어지고, 임시 비밀번호는 Vercel 환경 변수 `TEMP_PASSWORD`가 있으면 그 값(고정), 없으면 무작위(영문 6자+숫자 4자)이고, 화면에 한 번만 보여 주며 첫 로그인 때 변경해야 합니다.
 - **푸시 알림(일요일 오후 3시)**: 코드는 들어 있습니다(`public/sw.js`, `src/lib/push.ts`, `api/push-reminders.js`, `vercel.json`의 cron). 전화번호 없이 홈 화면에 설치한 앱으로 알림이 갑니다. 동작하려면 Supabase 연결 후 Vercel 환경 변수에 `VITE_VAPID_PUBLIC_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`(`npx web-push generate-vapid-keys`로 생성), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`을 넣어야 합니다. 예약 시각은 `vercel.json`의 cron(일요일 06:00 UTC = 한국 15:00)으로 고정이며, 관리자 화면의 발송 시간 설정과는 아직 연결되지 않았습니다. 실제 키로 발송해 본 적은 없습니다.

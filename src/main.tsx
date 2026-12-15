@@ -10,7 +10,7 @@ registerServiceWorker();
 listenInstallPrompt();
 
 // 관리자 화면으로 열릴 가능성이 높으면, 데이터를 받는 동안 관리자 화면 코드도 미리 받아 둔다
-if (location.pathname.startsWith("/admin") || location.hostname.startsWith("lord-admin.")) void import("./admin/AdminApp");
+if (location.pathname.startsWith("/admin") || location.hostname.startsWith("lordjunior-admin.")) void import("./admin/AdminApp");
 
 void restoreSession().finally(() => {
   createRoot(document.getElementById("root")!).render(

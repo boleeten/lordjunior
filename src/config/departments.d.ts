@@ -12,8 +12,7 @@ export interface Department {
   grades: GradeDef[];
 }
 
-export const DEPARTMENTS: Record<string, Department>;
-export function getDept(key: string | undefined): Department;
+export function getDept(): Department;
 export function gradeLabel(dept: Department, grade: number): string;
 export function classShortLabel(dept: Department, grade: number, no: number): string;
 export function classLongLabel(dept: Department, grade: number, no: number): string;
