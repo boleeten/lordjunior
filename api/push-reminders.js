@@ -4,6 +4,7 @@
 // 필요한 환경 변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET
 // body.test 가 있으면 로그인한 본인 기기로 테스트 푸시만, body.reply(노트 ID)가 있으면 심방 답변 푸시만,
 // body.message(메세지 ID)가 있으면 그 메세지를 받은 교사 기기로 새 메세지 푸시만 보낸다.
+import { createECDH } from "node:crypto";
 import * as webpushModule from "web-push";
 import { createClient } from "@supabase/supabase-js";
 import { classLongLabel, classShortLabel, getDept } from "../src/config/departments.js";
@@ -12,6 +13,17 @@ const DEPT = getDept();
 
 // 번들 방식에 따라 default 내보내기가 없을 수 있어 둘 다 받는다
 const webpush = webpushModule.default ?? webpushModule;
+
+/** 서버의 비밀키·공개키가 한 쌍인지 확인한다. 문제가 있으면 안내 문구, 정상이면 null */
+function vapidProblem(publicKey, privateKey) {
+  try {
+    const ec = createECDH("prime256v1");
+    ec.setPrivateKey(Buffer.from(privateKey, "base64url"));
+    return ec.getPublicKey().toString("base64url") === publicKey ? null : "서버의 VAPID_PUBLIC_KEY 와 VAPID_PRIVATE_KEY 가 한 쌍이 아닙니다. Vercel 환경 변수를 같은 쌍으로 다시 넣고 배포해 주세요.";
+  } catch {
+    return "서버의 VAPID 키 형식이 올바르지 않습니다. Vercel 환경 변수를 다시 넣고 배포해 주세요.";
+  }
+}
 
 const uid = () => Math.random().toString(36).slice(2, 12);
 
@@ -46,10 +58,17 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "푸시 알림에 필요한 환경 변수가 설정되지 않았습니다." });
   }
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "junior" }, auth: { persistSession: false } });
-  webpush.setVapidDetails("mailto:admin@attendance.local", VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  const publicKey = VAPID_PUBLIC_KEY.trim();
+  const privateKey = VAPID_PRIVATE_KEY.trim();
+  const keyProblem = vapidProblem(publicKey, privateKey);
+  if (keyProblem) return res.status(500).json({ error: keyProblem });
+  webpush.setVapidDetails("mailto:admin@attendance.local", publicKey, privateKey);
 
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+
+  // ── 공개키 요청: 앱은 이 값으로 기기를 등록한다 (서버 키와 항상 같게. 공개해도 되는 값) ──
+  if (body.publicKey) return res.status(200).json({ key: publicKey });
 
   // ── 테스트: 로그인한 본인 기기로만 서버 푸시를 한 번 보낸다 (교사도 가능) ──
   if (body.test) {
@@ -65,7 +84,8 @@ export default async function handler(req, res) {
         sent++;
       } catch (e) {
         lastError = e.body || e.message || String(e.statusCode);
-        if (e.statusCode === 404 || e.statusCode === 410) await sb.from("push_subscriptions").delete().match({ user_id: me.user.id, endpoint: s.endpoint });
+        // 403: 예전 키로 만든 기기 등록 (다시 등록해야 함)
+        if (e.statusCode === 403 || e.statusCode === 404 || e.statusCode === 410) await sb.from("push_subscriptions").delete().match({ user_id: me.user.id, endpoint: s.endpoint });
       }
     }
     if (!sent) return res.status(502).json({ error: `기기로 보내지 못했습니다. 내 정보에서 '푸시 알림'을 한 번 더 눌러 기기를 다시 등록해 주세요. (${lastError})` });

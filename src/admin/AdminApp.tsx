@@ -185,6 +185,9 @@ function AdminMyInfo({ onClose, onPassword }: { onClose: () => void; onPassword:
     refresh((x) => x + 1);
   };
   const testPush = async () => {
+    // 이 기기를 지금 서버 키로 다시 등록한 뒤 보낸다 (예전 키로 된 등록이면 알림이 오지 않는다)
+    const reg = await enablePush(u.id);
+    if (!reg.ok) return toast(reg.message, "error");
     const r = await sendTestNotification("/admin");
     toast(r.message, r.ok ? "info" : "error");
   };
