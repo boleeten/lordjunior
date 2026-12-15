@@ -22,6 +22,16 @@ export function toast(message: string, kind: "info" | "error" = "info") {
   window.dispatchEvent(new CustomEvent("ca-toast", { detail: { message, kind } }));
 }
 
+/** 로그인 토큰을 붙여 서버 함수를 부른다. 로그인이 끊겼다고 하면(401) 토큰을 새로 받아 한 번만 다시 보낸다 */
+async function authFetch(path: string, token: string, init: { method: string; body?: string }): Promise<Response> {
+  const send = (t: string) => fetch(path, { ...init, headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` } });
+  const r = await send(token);
+  if (r.status !== 401) return r;
+  const { data } = await sb!.auth.refreshSession();
+  if (data.session) return send(data.session.access_token);
+  return new Response(JSON.stringify({ error: "로그인이 만료되었습니다. 로그아웃한 뒤 다시 로그인해 주세요." }), { status: 401, headers: { "Content-Type": "application/json" } });
+}
+
 const fail = (table: string, message: string) => toast(`저장 실패 (${table}): ${message}`, "error");
 
 type FetchOpts = {
@@ -199,7 +209,7 @@ export const remote = {
       const profile = all.users.find((u) => u.id === data.user.id);
       if (!profile) return "계정 프로필이 없습니다. 관리자에게 문의해 주세요.";
       if (!profile.active) {
-        await sb!.auth.signOut();
+        await sb!.auth.signOut({ scope: "local" });
         return "비활성화된 계정입니다. 관리자에게 문의해 주세요.";
       }
       return { userId: data.user.id, data: hideFor(all, data.user.id) };
@@ -263,7 +273,7 @@ export const remote = {
     const { data } = await sb.auth.getSession();
     if (!data.session) return;
     try {
-      const r = await fetch("/api/push-reminders", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(payload) });
+      const r = await authFetch("/api/push-reminders", data.session.access_token, { method: "POST", body: JSON.stringify(payload) });
       if (!r.ok) toast("기기 푸시 발송에 실패했습니다. 앱 안의 알림 목록에는 표시됩니다.", "error");
     } catch {
       toast("기기 푸시 발송에 실패했습니다. 앱 안의 알림 목록에는 표시됩니다.", "error");
@@ -275,7 +285,7 @@ export const remote = {
     const { data } = await sb!.auth.getSession();
     if (!data.session) return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
     try {
-      const r = await fetch(`/api/${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` }, body: payload === undefined ? undefined : JSON.stringify(payload) });
+      const r = await authFetch(`/api/${path}`, data.session.access_token, { method, body: payload === undefined ? undefined : JSON.stringify(payload) });
       const json = await r.json().catch(() => ({}));
       if (!r.ok) return json.error ?? `서버 오류가 났습니다. (${r.status})`;
       return json as T;
@@ -288,7 +298,7 @@ export const remote = {
     const { data } = await sb!.auth.getSession();
     if (!data.session) return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
     try {
-      const r = await fetch("/api/admin-users", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(payload) });
+      const r = await authFetch("/api/admin-users", data.session.access_token, { method: "POST", body: JSON.stringify(payload) });
       const json = await r.json().catch(() => ({}));
       if (!r.ok) return json.error ?? `서버 오류가 났습니다. (${r.status})`;
       return json as T;
@@ -341,9 +351,10 @@ export const remote = {
     }
     return null;
   },
+  /** 이 기기에서만 로그아웃한다. (기본값은 모든 기기의 로그인을 끊어서, 휴대폰에서 로그아웃하면 PC의 서버 기능이 막혔다) */
   async signOut() {
     await writes; // 로그아웃 전에 남은 저장을 마친다
-    await sb?.auth.signOut();
+    await sb?.auth.signOut({ scope: "local" });
   },
   async changePassword(user: User, current: string, next: string): Promise<string | null> {
     const check = await sb!.auth.signInWithPassword({ email: `${user.loginId}@${EMAIL_DOMAIN}`, password: current });
