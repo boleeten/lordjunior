@@ -276,7 +276,7 @@ export default function AdminApp() {
         {(open || dragging) && <div ref={shade} className="backdrop" style={{ zIndex: 39 }} onClick={() => setOpen(false)} />}
         <aside ref={panel} className={`sidebar ${open ? "open" : ""}`}>
           <Link to="/admin" className="brand" title="대시보드로 이동" onClick={() => setOpen(false)}>
-            <span className="logo"><img src="/brand-flower.svg" alt="" width={43.4} height={43.4} /></span>
+            <span className="logo"><img src="/brand-chick.svg" alt="" width={43.4} height={43.4} /></span>
             <div className="col">
               <strong className="b">{DEPT_TITLE}</strong>
               <span className="t-xs" style={{ opacity: 0.7 }}>출석관리 Admin</span>

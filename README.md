@@ -6,7 +6,6 @@
 - 로그인 이메일은 `아이디@junior.attendance.local` (초등부 계정과 겹치지 않게 함). 사진 저장소 버킷은 `junior-message-images`
 - 푸시 키(VAPID)와 `CRON_SECRET`, 구글 시트는 초등부 것을 쓰지 말고 유년부용을 새로 만듭니다
 - 같은 프로젝트라 무료 한도(DB 500MB, 파일 1GB, 전송량)와 Supabase 서버 자체는 초등부와 함께 씁니다
-- 아이콘은 임시(초등부 꽃의 색만 바꿈)입니다
 
 교사용·부장교사용 모바일 화면과 관리자용 웹 화면을 가진 출석관리 웹앱입니다. React + Vite + TypeScript로 만들었고, Vercel에 정적 사이트로 배포합니다.
 
