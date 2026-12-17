@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 
-declare const __BUILD_ID__: string;
+/** 지금 실행 중인 앱의 빌드 시각·코드 번호. 빌드할 때 index.html 에 넣는다 (vite.config.ts) */
+const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
+const MY_BUILD = meta("app-build");
+const MY_CODE = meta("app-code");
 
-/** 서버의 /version.json 이 지금 실행 중인 빌드와 다르면 true (개발 서버에서는 늘 false) */
 /** 지금 실행 중인 앱 빌드 시각 (내 정보 화면 표시용) */
 export const BUILD_TIME = (() => {
-  const d = new Date(__BUILD_ID__);
+  const d = new Date(MY_BUILD);
   return isNaN(d.getTime()) ? "개발 버전" : `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 })();
 
@@ -28,16 +30,20 @@ if (typeof window !== "undefined" && new URL(window.location.href).searchParams.
   window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
 }
 
+/**
+ * 앱 코드가 실제로 달라졌고, 그 배포가 지금 것보다 나중일 때만 true.
+ * 코드가 그대로인 재배포(환경변수 변경·서버 함수·SQL·문서 수정)는 새 버전으로 보지 않는다.
+ */
 async function hasNewVersion(): Promise<boolean> {
   if (import.meta.env.DEV) return false;
   try {
     const r = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
     if (!r.ok) return false;
-    const { build } = (await r.json()) as { build?: string };
-    // 서버 빌드가 지금 빌드보다 '나중'일 때만 새 버전이다.
-    // (CDN 이 잠시 예전 version.json 을 주거나 이전 배포로 되돌린 경우에는 띄우지 않는다)
+    const { build, code } = (await r.json()) as { build?: string; code?: string };
+    if (!code || !MY_CODE || code === MY_CODE) return false;
+    // CDN 이 잠시 예전 version.json 을 주거나 이전 배포로 되돌린 경우에는 띄우지 않는다
     const server = Date.parse(build ?? "");
-    const mine = Date.parse(__BUILD_ID__);
+    const mine = Date.parse(MY_BUILD);
     return !isNaN(server) && !isNaN(mine) && server > mine;
   } catch {
     return false; // 오프라인 등

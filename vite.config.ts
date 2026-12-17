@@ -1,16 +1,35 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { createHash } from "node:crypto";
 import react from "@vitejs/plugin-react";
 import { getDept, type Department } from "./src/config/departments.js";
 
-// 배포마다 달라지는 빌드 번호. 앱은 /version.json 과 비교해 새 버전이 나왔는지 안다.
+// 빌드 시각(내 정보의 '앱 버전' 표시와 배포 순서 비교용). 코드 안에 넣으면 같은 코드라도 매번 다른 파일이 되므로 index.html 에만 넣는다.
 const BUILD_ID = new Date().toISOString();
 
+/** 앱 코드 번호: 화면 코드·스타일 파일 이름(내용으로 정해짐)을 모은 값. 앱 코드가 그대로면 다시 배포해도 같다. */
+function codeId(bundle: object): string {
+  const files = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f)).sort();
+  return createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 16);
+}
+
+/** 앱은 index.html 에 적힌 번호와 /version.json 을 비교해 새 버전이 나왔는지 안다 */
 function versionFile(): Plugin {
   return {
     name: "version-file",
     apply: "build",
-    generateBundle() {
-      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ build: BUILD_ID }) });
+    enforce: "post",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => [
+        { tag: "meta", attrs: { name: "app-build", content: BUILD_ID }, injectTo: "head" },
+        { tag: "meta", attrs: { name: "app-code", content: codeId(ctx.bundle ?? {}) }, injectTo: "head" },
+      ],
+    },
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ build: BUILD_ID, code: codeId(bundle) }) });
+      },
     },
   };
 }
@@ -62,7 +81,6 @@ export default defineConfig(({ mode }) => {
   const dept = getDept();
   return {
     plugins: [react(), versionFile(), deptBranding(dept, env.VITE_SUPABASE_URL)],
-    define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
     server: { port: 5192 },
   };
 });
