@@ -1,10 +1,14 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { getDept, type Department } from "./src/config/departments.js";
 
 // 빌드 시각(내 정보의 '앱 버전' 표시와 배포 순서 비교용). 코드 안에 넣으면 같은 코드라도 매번 다른 파일이 되므로 index.html 에만 넣는다.
 const BUILD_ID = new Date().toISOString();
+
+/** 파비콘 주소에 붙이는 번호: 아이콘 그림이 바뀌면 달라진다 */
+const ICON_V = createHash("sha256").update(readFileSync(new URL("./public/icon.svg", import.meta.url))).digest("hex").slice(0, 8);
 
 /** 앱 코드 번호: 화면 코드·스타일 파일 이름(내용으로 정해짐)을 모은 값. 앱 코드가 그대로면 다시 배포해도 같다. */
 function codeId(bundle: object): string {
@@ -62,6 +66,7 @@ function deptBranding(dept: Department, supabaseUrl?: string): Plugin {
       html
         .replaceAll("%APP_NAME%", name)
         .replaceAll("%APP_SHORT%", dept.appShort)
+        .replaceAll("%ICON_V%", ICON_V)
         // 데이터 서버(Supabase)에 미리 연결해 두면 첫 요청이 빨라진다
         .replace("%SUPABASE_PRECONNECT%", supabaseUrl ? `<link rel="preconnect" href="${new URL(supabaseUrl).origin}" crossorigin />` : ""),
     configureServer(server) {

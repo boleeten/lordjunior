@@ -6,8 +6,10 @@
     <meta name="theme-color" content="#041c46" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- v: 아이콘 그림의 내용 번호. 브라우저가 파비콘을 페이지마다 저장해 두므로, 그림이 바뀌면 주소도 바뀌게 한다 -->
+    <link rel="icon" href="/favicon.ico?v=%ICON_V%" sizes="48x48" />
+    <link rel="icon" href="/icon.svg?v=%ICON_V%" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=%ICON_V%" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="%APP_SHORT%" />

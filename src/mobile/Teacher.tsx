@@ -10,7 +10,7 @@ import { awardName } from "../config/awards";
 import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Note, Progress, Sheet } from "../ui";
 import { PhotoCropper, photoKB } from "../ui/PhotoCropper";
 import { NoteSheet } from "./Attendance";
-import { AwardSheet } from "./AwardSheet";
+import { AwardSheet } from "../ui/AwardSheet";
 import { PasswordForm } from "./Auth";
 import { InboxMenuRow, MessagePopup } from "./Messages";
 import { visibleNotifications } from "../lib/messages";
@@ -467,7 +467,7 @@ export function StudentDetail() {
           </form>
         </Sheet>
       )}
-      {edit && awardOpen && <AwardSheet student={s} value={edit.award ?? null} onPick={(award) => setEdit({ ...edit, award })} onClose={() => setAwardOpen(false)} />}
+      {edit && awardOpen && <AwardSheet name={s.name} photo={s.photo} value={edit.award ?? null} onPick={(award) => setEdit({ ...edit, award })} onClose={() => setAwardOpen(false)} />}
       {cropFile && (
         <PhotoCropper
           file={cropFile}

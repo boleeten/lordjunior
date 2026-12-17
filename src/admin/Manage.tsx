@@ -9,8 +9,9 @@ import { toast } from "../lib/remote";
 import { activeStudents, monthBirthdays, newFriendsReady, NEW_FRIEND_WEEKS, classSummary, consecutiveAbsences, download, groupTeachers, homeroomName, parseCSV, pctText, personRate, roster, studentsSummary, teacherDuty, teacherSummary, toCSV, yearSundays, type Summary } from "../lib/stats";
 import { deleteStudent, deleteStudents, graduateStudents, statusForClass, longClassId, longGroupOf, longLabel, accountClasses, accountRecords, addClass, assignmentViolations, sameGroupClass, canDeleteAccounts, deleteAccount, deleteClass, canManageAccount, getData, canResetPassword, classCount, classLabel, classShort, moveStudents, resetPassword, sendStudentReminders, setAssignment, setUserActive, upsertStudent, upsertUser, useData, useMe } from "../lib/store";
 import { attendsClass, type ClassRoom, type Data, type Gender, type Role, type Student, type StudentStatus, type User } from "../lib/types";
-import { AWARDS } from "../config/awards";
+import { awardName } from "../config/awards";
 import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
+import { AwardSheet } from "../ui/AwardSheet";
 import { Page, useAdminDate } from "./AdminApp";
 
 // ───────── 공용 조각 ─────────
@@ -297,6 +298,7 @@ const statusTone = (s: StudentStatus) => (s === "등록" ? "success" : s === "�
 function StudentForm({ student, onClose }: { student: Student | null; onClose: () => void }) {
   const d = useData();
   const [f, setF] = useState<Omit<Student, "id">>(student ?? { name: "", classId: d.classes[0]?.id ?? "", gender: null, status: "등록", phone: "", guardianPhone: "", guardianRel: "모" });
+  const [awardOpen, setAwardOpen] = useState(false);
   const [err, setErr] = useState("");
   const set = (k: keyof typeof f, v: string | null) => setF({ ...f, [k]: v });
   const save = () => {
@@ -312,6 +314,7 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
     return <div className="field"><label>{label}</label><div className="input m"><input value={f[k]} placeholder={ph} type={tel ? "tel" : "text"} inputMode={tel ? "numeric" : undefined} onChange={(e) => set(k, tel ? formatPhone(e.target.value) : e.target.value)} aria-label={label} /></div></div>;
   };
   return (
+    <>
     <Modal title={student ? "학생 정보 수정" : "학생 등록"} onClose={onClose} footer={<><Button variant="outline" onClick={onClose}>취소</Button><Button onClick={save}>저장</Button></>}>
       <div className="grid cols-2" style={{ gap: 12 }}>
         {inp("이름", "name", "학생 이름")}
@@ -337,11 +340,16 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
         {inp("보호자 연락처", "guardianPhone", "010-0000-0000")}
         {inp("보호자 관계", "guardianRel", "모 / 부 / 조모 등")}
         <div className="field"><label>상</label>
-          <SelectBox label="상" value={f.award ?? ""} onChange={(v) => set("award", v || null)}><option value="">상 없음</option>{AWARDS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</SelectBox>
+          <button type="button" className="selbox" aria-haspopup="dialog" aria-label={`상: ${awardName(f.award) ?? "상 없음"}`} onClick={() => setAwardOpen(true)}>
+            <span className="selbox-text">{awardName(f.award) ?? "상 없음"}</span>
+            <Icon name="down" size={14} />
+          </button>
         </div>
       </div>
       {err && <p className="c-error t-xs sb" role="alert">{err}</p>}
     </Modal>
+    {awardOpen && <AwardSheet modal name={f.name.trim() || "새 학생"} photo={f.photo} value={f.award ?? null} onPick={(award) => set("award", award)} onClose={() => setAwardOpen(false)} />}
+    </>
   );
 }
 
