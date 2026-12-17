@@ -6,10 +6,11 @@ import { toast } from "../lib/remote";
 import { classSummary, consecutiveAbsences, monthBirthdays, newFriendsReady, NEW_FRIEND_WEEKS, groupTeachers, personRate, pctText, roster, teacherDuty, teacherSummary, yearSundays } from "../lib/stats";
 import { classLabel, logout, markAllRead, markRead, setPushAllowed, setStudentInfo, setStudentPhoto, type StudentInfo, useData, useMe } from "../lib/store";
 import type { Gender, Student } from "../lib/types";
-import { AWARDS } from "../config/awards";
+import { awardName } from "../config/awards";
 import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Note, Progress, Sheet } from "../ui";
 import { PhotoCropper, photoKB } from "../ui/PhotoCropper";
 import { NoteSheet } from "./Attendance";
+import { AwardSheet } from "./AwardSheet";
 import { PasswordForm } from "./Auth";
 import { InboxMenuRow, MessagePopup } from "./Messages";
 import { visibleNotifications } from "../lib/messages";
@@ -291,6 +292,7 @@ export function StudentDetail() {
   const [noteFor, setNoteFor] = useState<Student | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [edit, setEdit] = useState<StudentInfo | null>(null);
+  const [awardOpen, setAwardOpen] = useState(false);
   const s = d.students.find((x) => x.id === id);
   const u = useMe()!;
   const allowed = s && (isAdmin(u) || d.assignments.some((a) => a.userId === u.id && a.classId === s.classId));
@@ -453,7 +455,10 @@ export function StudentDetail() {
               </div>
             </div>
             <div className="field"><label htmlFor="si-award">상</label>
-              <div className="input m"><select id="si-award" value={edit.award ?? ""} onChange={(e) => setEdit({ ...edit, award: e.target.value || null })}><option value="">상 없음</option>{AWARDS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></div>
+              <button id="si-award" type="button" className="input m input-btn" aria-haspopup="dialog" aria-label={`상: ${awardName(edit.award) ?? "상 없음"}`} onClick={() => setAwardOpen(true)}>
+                <span className={`grow ellipsis ${awardName(edit.award) ? "" : "muted"}`}>{awardName(edit.award) ?? "상 없음"}</span>
+                <Icon name="down" size={14} />
+              </button>
             </div>
             <div className="row g8" style={{ marginTop: 4 }}>
               <Button type="button" variant="outline" block onClick={() => setEdit(null)}>취소</Button>
@@ -462,6 +467,7 @@ export function StudentDetail() {
           </form>
         </Sheet>
       )}
+      {edit && awardOpen && <AwardSheet student={s} value={edit.award ?? null} onPick={(award) => setEdit({ ...edit, award })} onClose={() => setAwardOpen(false)} />}
       {cropFile && (
         <PhotoCropper
           file={cropFile}
