@@ -9,7 +9,8 @@ import { toast } from "../lib/remote";
 import { activeStudents, monthBirthdays, newFriendsReady, NEW_FRIEND_WEEKS, classSummary, consecutiveAbsences, download, groupTeachers, homeroomName, parseCSV, pctText, personRate, roster, studentsSummary, teacherDuty, teacherSummary, toCSV, yearSundays, type Summary } from "../lib/stats";
 import { deleteStudent, deleteStudents, graduateStudents, statusForClass, longClassId, longGroupOf, longLabel, accountClasses, accountRecords, addClass, assignmentViolations, sameGroupClass, canDeleteAccounts, deleteAccount, deleteClass, canManageAccount, getData, canResetPassword, classCount, classLabel, classShort, moveStudents, resetPassword, sendStudentReminders, setAssignment, setUserActive, upsertStudent, upsertUser, useData, useMe } from "../lib/store";
 import { attendsClass, type ClassRoom, type Data, type Gender, type Role, type Student, type StudentStatus, type User } from "../lib/types";
-import { Avatar, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
+import { AWARDS } from "../config/awards";
+import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
 import { Page, useAdminDate } from "./AdminApp";
 
 // ───────── 공용 조각 ─────────
@@ -335,6 +336,9 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
         {inp("학생 연락처", "phone", "010-0000-0000")}
         {inp("보호자 연락처", "guardianPhone", "010-0000-0000")}
         {inp("보호자 관계", "guardianRel", "모 / 부 / 조모 등")}
+        <div className="field"><label>상</label>
+          <SelectBox label="상" value={f.award ?? ""} onChange={(v) => set("award", v || null)}><option value="">상 없음</option>{AWARDS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</SelectBox>
+        </div>
       </div>
       {err && <p className="c-error t-xs sb" role="alert">{err}</p>}
     </Modal>
@@ -358,6 +362,7 @@ export function StudentDetailModal({ student, onClose }: { student: Student; onC
             {student.gender && <Badge>{student.gender}</Badge>}
             <Badge tone="info">{c ? classLabel(c) : "미배정"}</Badge>
             <Badge tone={statusTone(student.status)}>{student.status}</Badge>
+            <AwardBadge award={student.award} />
             {streak.count >= 2 && <Badge tone="error">{streak.count}주 연속 결석</Badge>}
           </div>
         </div>
@@ -578,7 +583,7 @@ export function Students() {
               {view.map(({ s, c, teacher }) => (
                 <tr key={s.id}>
                   <td><input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={`${s.name} 선택`} /></td>
-                  <td><span className="row g8"><PhotoAvatar name={s.name} photo={s.photo} size={40} /><strong className="sb">{s.name}</strong>{readyIds.has(s.id) && <Badge tone="warning">반 배정 대상</Badge>}</span></td>
+                  <td><span className="row g8"><PhotoAvatar name={s.name} photo={s.photo} size={40} /><strong className="sb">{s.name}</strong><AwardBadge award={s.award} />{readyIds.has(s.id) && <Badge tone="warning">반 배정 대상</Badge>}</span></td>
                   <td>{s.gender ?? "-"}</td>
                   <td className="num">{fmtBirth(s.birthDate) || "-"}</td>
                   <td>{c ? `${c.group}부` : "-"}</td><td>{c ? (c.grade ? gradeName(c.grade) : "새친구") : "-"}</td><td>{s.status === "장결자" ? <span className="col"><span className="sb c-warning">장결자반</span>{c && <span className="t-xs muted">원래 {c.no}반</span>}</span> : c ? (c.grade ? `${c.no}반` : "새친구반") : <span className="sb c-warning">미배정</span>}</td>

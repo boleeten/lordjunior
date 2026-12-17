@@ -6,7 +6,8 @@ import { toast } from "../lib/remote";
 import { classSummary, consecutiveAbsences, monthBirthdays, newFriendsReady, NEW_FRIEND_WEEKS, groupTeachers, personRate, pctText, roster, teacherDuty, teacherSummary, yearSundays } from "../lib/stats";
 import { classLabel, logout, markAllRead, markRead, setPushAllowed, setStudentInfo, setStudentPhoto, type StudentInfo, useData, useMe } from "../lib/store";
 import type { Gender, Student } from "../lib/types";
-import { Avatar, Badge, Button, Icon, MarkDot, Note, Progress, Sheet } from "../ui";
+import { AWARDS } from "../config/awards";
+import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Note, Progress, Sheet } from "../ui";
 import { PhotoCropper, photoKB } from "../ui/PhotoCropper";
 import { NoteSheet } from "./Attendance";
 import { PasswordForm } from "./Auth";
@@ -264,7 +265,7 @@ export function StudentList() {
                   <Avatar name={s.name} photo={s.photo} />
                   <div className="col g4 grow" style={{ minWidth: 0 }}>
                     <strong className="t-base sb ellipsis">{s.name}</strong>
-                    <span className="row g6 t-xs muted">최근 <Badge tone={m === "P" ? "success" : m === "A" ? "error" : "neutral"}>{m === "P" ? "출석" : m === "A" ? "결석" : "미확인"}</Badge></span>
+                    <span className="row g6 wrap t-xs muted">최근 <Badge tone={m === "P" ? "success" : m === "A" ? "error" : "neutral"}>{m === "P" ? "출석" : m === "A" ? "결석" : "미확인"}</Badge><AwardBadge award={s.award} /></span>
                   </div>
                   <Link to={`/t/students/${s.id}`} className="btn outline s" aria-label={`${s.name} 학생 상세정보`}>학생 상세정보</Link>
                 </div>
@@ -334,6 +335,7 @@ export function StudentDetail() {
           <div className="row g6">
             <Badge tone="info">{classLabel(cls)}</Badge>
             <Badge tone={s.status === "등록" ? "success" : s.status === "새친구" ? "fresh" : s.status === "장결자" ? "warning" : "neutral"}>{s.status}</Badge>
+            <AwardBadge award={s.award} />
           </div>
           <div className="row g8">
             <Button variant="outline" size="s" onClick={() => file.current?.click()}><Icon name="camera" size={14} />{s.photo ? "사진 변경" : "사진 등록"}</Button>
@@ -365,7 +367,7 @@ export function StudentDetail() {
                 <strong className={`t-base sb ${s.gender ? "" : "c-error"}`}>{s.gender ?? "미입력"}</strong>
               </div>
             </div>
-            <Button variant="secondary" size="s" onClick={() => setEdit({ birthDate: s.birthDate ?? null, gender: s.gender ?? null, phone: s.phone, guardianPhone: s.guardianPhone, guardianRel: s.guardianRel })}>정보 수정</Button>
+            <Button variant="secondary" size="s" onClick={() => setEdit({ birthDate: s.birthDate ?? null, gender: s.gender ?? null, phone: s.phone, guardianPhone: s.guardianPhone, guardianRel: s.guardianRel, award: s.award ?? null })}>정보 수정</Button>
           </div>
           {contact("학생", s.phone)}
           {contact(`보호자 (${s.guardianRel})`, s.guardianPhone)}
@@ -449,6 +451,9 @@ export function StudentDetail() {
               <div className="field" style={{ width: 96 }}><label htmlFor="si-rel">관계</label>
                 <div className="input m"><input id="si-rel" placeholder="모 / 부" value={edit.guardianRel} onChange={(e) => setEdit({ ...edit, guardianRel: e.target.value })} /></div>
               </div>
+            </div>
+            <div className="field"><label htmlFor="si-award">상</label>
+              <div className="input m"><select id="si-award" value={edit.award ?? ""} onChange={(e) => setEdit({ ...edit, award: e.target.value || null })}><option value="">상 없음</option>{AWARDS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></div>
             </div>
             <div className="row g8" style={{ marginTop: 4 }}>
               <Button type="button" variant="outline" block onClick={() => setEdit(null)}>취소</Button>

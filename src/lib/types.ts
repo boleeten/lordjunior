@@ -48,6 +48,8 @@ export interface Student {
   phone: string;
   guardianPhone: string;
   guardianRel: string;
+  /** 지정한 상 id (config/awards.ts). 없으면 비어 있다 */
+  award?: string | null;
   photo?: string;
 }
 

@@ -128,6 +128,9 @@ export function buildSeed(): Data {
   find("박지호").phone = "010-2345-6789";
   find("박지호").guardianPhone = "010-9876-5432";
   find("박지호").guardianRel = "모";
+  find("박지호").award = "mvp";
+  find("김서연").award = "promise";
+  find("윤채원").award = "smile";
 
   // ── 출석 기록 ──
   const studentMarks: Record<string, Mark> = {};

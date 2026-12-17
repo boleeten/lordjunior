@@ -90,6 +90,8 @@ h1, h2, h3, p { margin: 0; }
 .badge.neutral { background: var(--neutral-soft); color: var(--neutral); }
 .badge.warning { background: var(--warm); color: var(--secondary-text); }
 .badge.info { background: var(--soft); color: var(--primary); }
+/* 학생 상 */
+.badge.award { gap: 4px; background: #fef3c7; color: #92400e; }
 /* 새친구 상태 */
 .badge.fresh { background: #fce7f3; color: #be185d; }
 .avatar { border-radius: 50%; background: var(--soft); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; flex: none; overflow: hidden; }
