@@ -8,7 +8,7 @@ import { blobToDataUrl } from "./image";
 import { formatPhone } from "./phone";
 import { attendsClass, type MessageLink, type TeacherMessage, type AppNotification, type AssignKind, type ClassRoom, type Data, type Mark, type Note, type NoteComment, type Role, type Student, type StudentStatus, type User } from "./types";
 
-const DATA_KEY = "junior-demo-v2";
+const DATA_KEY = "junior-demo-v3";
 const SESSION_KEY = "junior-session";
 
 let data: Data = load();

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AWARDS } from "../config/awards";
+import { AWARDS, awardName } from "../config/awards";
 import { Avatar, AwardBadge, Button, Icon, Modal, Sheet } from ".";
 
 /**
@@ -8,7 +8,7 @@ import { Avatar, AwardBadge, Button, Icon, Modal, Sheet } from ".";
  * 학생 정보 수정 레이어 위에 겹쳐 열리며, 고른 상은 그 레이어에서 저장을 눌러야 저장된다.
  */
 export function AwardSheet({ name, photo, value, modal, onPick, onClose }: { name: string; photo?: string; modal?: boolean; value: string | null; onPick: (award: string | null) => void; onClose: () => void }) {
-  const [pick, setPick] = useState(value);
+  const [pick, setPick] = useState(awardName(value) ? value : null);
   // ESC 는 이 레이어만 닫고, 아래에 열린 정보 수정 레이어는 그대로 둔다
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
