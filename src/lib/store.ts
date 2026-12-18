@@ -8,7 +8,7 @@ import { blobToDataUrl } from "./image";
 import { formatPhone } from "./phone";
 import { attendsClass, type MessageLink, type TeacherMessage, type AppNotification, type AssignKind, type ClassRoom, type Data, type Mark, type Note, type NoteComment, type Role, type Student, type StudentStatus, type User } from "./types";
 
-const DATA_KEY = "junior-demo-v3";
+const DATA_KEY = "junior-demo-v4";
 const SESSION_KEY = "junior-session";
 
 let data: Data = load();
@@ -768,14 +768,14 @@ export function setStudentPhoto(id: string, photo: string | null): string | null
 
 /** 생년월일 저장. 관리자와 그 반 교사가 고칠 수 있다(교사 권한은 DB 정책·트리거가 허용). */
 /** 담당 교사가 고칠 수 있는 학생 기본 정보 (이름·반·상태는 관리자만) */
-export type StudentInfo = Pick<Student, "birthDate" | "gender" | "phone" | "guardianPhone" | "guardianRel" | "award">;
+export type StudentInfo = Pick<Student, "birthDate" | "gender" | "guardianPhone" | "guardianRel" | "siblings" | "allergy" | "award">;
 
 export function setStudentInfo(id: string, info: StudentInfo): string | null {
   const s = data.students.find((x) => x.id === id);
   if (!s) return "학생을 찾을 수 없습니다.";
-  const next: StudentInfo = { birthDate: info.birthDate || null, gender: info.gender ?? null, phone: formatPhone(info.phone), guardianPhone: formatPhone(info.guardianPhone), guardianRel: info.guardianRel.trim() || "모", award: info.award || null };
-  const show = (x: StudentInfo) => [x.gender ?? "성별 없음", x.birthDate || "생일 없음", x.phone || "-", `${x.guardianRel} ${x.guardianPhone || "-"}`, awardName(x.award) ?? "상 없음"].join(" / ");
-  const before = show({ birthDate: s.birthDate ?? null, gender: s.gender ?? null, phone: s.phone, guardianPhone: s.guardianPhone, guardianRel: s.guardianRel, award: s.award ?? null });
+  const next: StudentInfo = { birthDate: info.birthDate || null, gender: info.gender ?? null, guardianPhone: formatPhone(info.guardianPhone), guardianRel: info.guardianRel.trim() || "모", siblings: info.siblings.trim(), allergy: info.allergy.trim(), award: info.award || null };
+  const show = (x: StudentInfo) => [x.gender ?? "성별 없음", x.birthDate || "생일 없음", `${x.guardianRel} ${x.guardianPhone || "-"}`, `형제자매 ${x.siblings || "없음"}`, `알레르기 ${x.allergy || "없음"}`, awardName(x.award) ?? "상 없음"].join(" / ");
+  const before = show({ birthDate: s.birthDate ?? null, gender: s.gender ?? null, guardianPhone: s.guardianPhone, guardianRel: s.guardianRel, siblings: s.siblings, allergy: s.allergy, award: s.award ?? null });
   Object.assign(s, next);
   remote.update("students", { id: s.id }, next);
   audit("학생 정보 수정", s.name, before, show(next));

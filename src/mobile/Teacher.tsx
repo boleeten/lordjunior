@@ -7,7 +7,7 @@ import { classSummary, consecutiveAbsences, monthBirthdays, newFriendsReady, NEW
 import { classLabel, logout, markAllRead, markRead, setPushAllowed, setStudentInfo, setStudentPhoto, type StudentInfo, useData, useMe } from "../lib/store";
 import type { Gender, Student } from "../lib/types";
 import { awardName } from "../config/awards";
-import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Note, Progress, Sheet } from "../ui";
+import { Allergy, Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Note, Progress, Sheet } from "../ui";
 import { PhotoCropper, photoKB } from "../ui/PhotoCropper";
 import { NoteSheet } from "./Attendance";
 import { AwardSheet } from "../ui/AwardSheet";
@@ -267,13 +267,13 @@ export function StudentList() {
                   <div className="col g4 grow" style={{ minWidth: 0 }}>
                     <strong className="t-base sb ellipsis">{s.name}</strong>
                     <span className="row g6 wrap t-xs muted">최근 <Badge tone={m === "P" ? "success" : m === "A" ? "error" : "neutral"}>{m === "P" ? "출석" : m === "A" ? "결석" : "미확인"}</Badge><AwardBadge award={s.award} /></span>
+                    <Allergy text={s.allergy} />
                   </div>
                   <Link to={`/t/students/${s.id}`} className="btn outline s" aria-label={`${s.name} 학생 상세정보`}>학생 상세정보</Link>
                 </div>
-                {(s.phone || s.guardianPhone) && (
+                {s.guardianPhone && (
                   <div className="row g8">
-                    {s.phone && <a className="call-btn" href={`tel:${s.phone}`} aria-label={`${s.name} 학생에게 전화`}><Icon name="phone" size={16} />학생 전화</a>}
-                    {s.guardianPhone && <a className="call-btn warm" href={`tel:${s.guardianPhone}`} aria-label={`${s.name} 보호자에게 전화`}><Icon name="phone" size={16} />보호자 전화</a>}
+                    <a className="call-btn warm" href={`tel:${s.guardianPhone}`} aria-label={`${s.name} 보호자에게 전화`}><Icon name="phone" size={16} />보호자 전화</a>
                   </div>
                 )}
               </div>
@@ -369,10 +369,17 @@ export function StudentDetail() {
                 <strong className={`t-base sb ${s.gender ? "" : "c-error"}`}>{s.gender ?? "미입력"}</strong>
               </div>
             </div>
-            <Button variant="secondary" size="s" onClick={() => setEdit({ birthDate: s.birthDate ?? null, gender: s.gender ?? null, phone: s.phone, guardianPhone: s.guardianPhone, guardianRel: s.guardianRel, award: s.award ?? null })}>정보 수정</Button>
+            <Button variant="secondary" size="s" onClick={() => setEdit({ birthDate: s.birthDate ?? null, gender: s.gender ?? null, guardianPhone: s.guardianPhone, guardianRel: s.guardianRel, siblings: s.siblings, allergy: s.allergy, award: s.award ?? null })}>정보 수정</Button>
           </div>
-          {contact("학생", s.phone)}
           {contact(`보호자 (${s.guardianRel})`, s.guardianPhone)}
+          <div className="col g4" style={{ padding: 16 }}>
+            <span className="t-xs muted">형제자매</span>
+            <strong className="t-base sb" style={{ overflowWrap: "anywhere" }}>{s.siblings || "입력된 내용 없음"}</strong>
+          </div>
+          <div className="col g6" style={{ padding: 16 }}>
+            <span className="t-xs muted">알레르기</span>
+            {s.allergy ? <Allergy text={s.allergy} /> : <strong className="t-base sb">입력된 내용 없음</strong>}
+          </div>
           <p className="row g6 t-xs muted" style={{ padding: "12px 16px" }}><Icon name="lock" size={14} />이름·소속 반·상태는 관리자만 변경할 수 있습니다.</p>
         </div>
         <div className="row g12">
@@ -443,9 +450,6 @@ export function StudentDetail() {
                 ))}
               </div>
             </div>
-            <div className="field"><label htmlFor="si-phone">학생 연락처</label>
-              <div className="input m"><input id="si-phone" type="tel" inputMode="numeric" placeholder="010-0000-0000" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: formatPhone(e.target.value) })} /></div>
-            </div>
             <div className="row g8">
               <div className="field grow"><label htmlFor="si-gphone">보호자 연락처</label>
                 <div className="input m"><input id="si-gphone" type="tel" inputMode="numeric" placeholder="010-0000-0000" value={edit.guardianPhone} onChange={(e) => setEdit({ ...edit, guardianPhone: formatPhone(e.target.value) })} /></div>
@@ -453,6 +457,12 @@ export function StudentDetail() {
               <div className="field" style={{ width: 96 }}><label htmlFor="si-rel">관계</label>
                 <div className="input m"><input id="si-rel" placeholder="모 / 부" value={edit.guardianRel} onChange={(e) => setEdit({ ...edit, guardianRel: e.target.value })} /></div>
               </div>
+            </div>
+            <div className="field"><label htmlFor="si-siblings">형제자매</label>
+              <div className="input m"><input id="si-siblings" maxLength={200} placeholder="형제자매 학생 이름 (예: 김하준, 김하은)" value={edit.siblings} onChange={(e) => setEdit({ ...edit, siblings: e.target.value })} /></div>
+            </div>
+            <div className="field"><label htmlFor="si-allergy">알레르기</label>
+              <div className="input m"><input id="si-allergy" maxLength={200} placeholder="예: 우유, 땅콩 (없으면 비워 두세요)" value={edit.allergy} onChange={(e) => setEdit({ ...edit, allergy: e.target.value })} /></div>
             </div>
             <div className="field"><label htmlFor="si-award">상</label>
               <button id="si-award" type="button" className="input m input-btn" aria-haspopup="dialog" aria-label={`상: ${awardName(edit.award) ?? "상 없음"}`} onClick={() => setAwardOpen(true)}>

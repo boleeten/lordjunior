@@ -5,7 +5,7 @@ import { remoteEnabled, toast } from "../lib/remote";
 import { activeStudents, attendingStudents, allStaff, classSummary, consecutiveAbsences, download, homeroomName, pct, pctText, personRate, roster, studentsSummary, teacherDuty, toCSV, yearSundays } from "../lib/stats";
 import { addNoteComment, classLabel, classShort, saveSession, setStudentMark, setTeacherMark, useData, useMe } from "../lib/store";
 import { REASONS, type ClassRoom, type Data, type Mark, type Note as VisitNote, type Student, type User } from "../lib/types";
-import { Avatar, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg, Toggle } from "../ui";
+import { Allergy, Avatar, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg, Toggle } from "../ui";
 import { Page, useAdminDate } from "./AdminApp";
 import { ImportMarksButton } from "./ImportMarks";
 import { authorLabel, CONFIRM_REPLY, lastIsConfirm, lastPastorReply, noteStatus, threadText } from "../lib/notes";
@@ -46,7 +46,7 @@ function ClassSheetModal({ cls, date, onClose }: { cls: ClassRoom; date: string;
         {roster(d, cls.id).map((s) => (
           <div key={s.id} className="row g12">
             <PhotoAvatar name={s.name} photo={s.photo} size={40} />
-            <strong className="sb grow">{s.name}</strong>
+            <div className="col g4 grow" style={{ minWidth: 0 }}><strong className="sb">{s.name}</strong><Allergy text={s.allergy} /></div>
             <Toggle fixed value={d.studentMarks[`${date}|${s.id}`]} onChange={(m) => setStudentMark(date, s.id, m)} />
           </div>
         ))}

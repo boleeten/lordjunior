@@ -117,6 +117,8 @@ export function buildSeed(): Data {
         phone: r() < 0.15 ? "" : phone("2345"),
         guardianPhone: phone("9876"),
         guardianRel: r() < 0.7 ? "모" : "부",
+        siblings: "",
+        allergy: "",
       });
     }
   }
@@ -128,6 +130,8 @@ export function buildSeed(): Data {
   find("박지호").phone = "010-2345-6789";
   find("박지호").guardianPhone = "010-9876-5432";
   find("박지호").guardianRel = "모";
+  find("강하준").siblings = "강하은 (2학년)";
+  find("김서연").allergy = "우유, 땅콩";
   find("박지호").award = "joseph";
   find("김서연").award = "david";
   find("윤채원").award = "hosanna";

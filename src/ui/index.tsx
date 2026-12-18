@@ -87,6 +87,11 @@ export function AwardBadge({ award }: { award?: string | null }) {
   return name ? <span className="badge award"><span aria-hidden>🏆</span>{name}</span> : null;
 }
 
+/** 알레르기가 있는 학생 표시. 없으면 아무것도 그리지 않는다 (유아유치부 앱과 같은 모양) */
+export function Allergy({ text }: { text?: string | null }) {
+  return text ? <span className="allergy" role="note" aria-label={`알레르기 ${text}`}><Icon name="warning" size={13} />{text}</span> : null;
+}
+
 export function Avatar({ name, photo, size = 44 }: { name: string; photo?: string; size?: number }) {
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}>

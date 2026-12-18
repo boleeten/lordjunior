@@ -5,7 +5,7 @@ import { toast } from "../lib/remote";
 import { classSummary, groupTeachers, roster, teacherDuty, teacherSummary, yearSundays } from "../lib/stats";
 import { addNote, saveSession, setStudentMark, setTeacherMark, updateNote, useData, useMe } from "../lib/store";
 import { REASONS, type Student } from "../lib/types";
-import { Avatar, Badge, Button, Icon, Note, Sheet, Toggle } from "../ui";
+import { Allergy, Avatar, Badge, Button, Icon, Note, Sheet, Toggle } from "../ui";
 import { AppBar, ClassPicker, HEAD_TABS, Phone, TEACHER_TABS, useMyClass } from "./Shell";
 
 export function NoteSheet({ student, date, onClose }: { student: Student; date: string; onClose: () => void }) {
@@ -126,7 +126,7 @@ export function AttendanceCheck({ mode }: { mode: "student" | "teacher" }) {
                   <div key={s.id} className="col g16" style={{ padding: 16 }}>
                     <div className="row g16">
                       <Avatar name={s.name} photo={s.photo} />
-                      <strong className="t-base sb grow">{s.name}</strong>
+                      <div className="col g4 grow" style={{ minWidth: 0 }}><strong className="t-base sb">{s.name}</strong><Allergy text={s.allergy} /></div>
                       <button type="button" className="link" onClick={() => setNoteFor(s)}>
                         {hasNote ? "심방노트 수정" : "심방노트 작성"}
                         <Icon name="right" size={12} stroke={2.2} />

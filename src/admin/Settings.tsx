@@ -32,7 +32,7 @@ const SHARED: SheetDef[] = [
   { name: "교사 월간·연간 통계", rows: (d) => { const dates = yearSundays(d); return [["교사", "소속", ...MONTHS, "연간"], ...allStaff(d).map((u) => [u.name, `${u.group}부`, ...monthlyRates(d.teacherMarks, u.id, dates), pctText(personRate(d.teacherMarks, u.id, dates).rate)])]; } },
 ];
 const PRIVATE: SheetDef[] = [
-  { name: "학생·보호자 연락처", rows: (d) => [["이름", "생년월일", "반", "학생 연락처", "보호자 연락처", "보호자 관계"], ...d.students.filter((s) => s.status !== "졸업").map((s) => { const c = classOf(d, s); return [s.name, fmtBirth(s.birthDate), c ? classLabel(c) : "", s.phone, s.guardianPhone, s.guardianRel]; })] },
+  { name: "보호자 연락처·알레르기", rows: (d) => [["이름", "생년월일", "반", "보호자 연락처", "보호자 관계", "형제자매", "알레르기"], ...d.students.filter((s) => s.status !== "졸업").map((s) => { const c = classOf(d, s); return [s.name, fmtBirth(s.birthDate), c ? classLabel(c) : "", s.guardianPhone, s.guardianRel, s.siblings, s.allergy]; })] },
   { name: "심방노트", rows: (d) => [["주일", "학생", "반", "결석 사유", "내용", "작성자", "작성 시각", "답변·답글 (대화 순서대로)", "마지막 답변자", "마지막 답변 시각"], ...d.notes.map((n) => { const s = d.students.find((x) => x.id === n.studentId); const c = s ? classOf(d, s) : undefined; return [n.date, s?.name, c ? classLabel(c) : "", n.reason ?? "", n.content, d.users.find((u) => u.id === n.authorId)?.name, fmtStamp(n.createdAt), threadText(d, n), (() => { const r = lastPastorReply(d, n); return r ? authorLabel(d, r.authorId) : ""; })(), (() => { const r = lastPastorReply(d, n); return r ? fmtStamp(r.createdAt) : ""; })()]; })] },
 ];
 
@@ -91,7 +91,7 @@ export function Sheets() {
       return toast(err, "error");
     }
     updateSettings({ sheetLastSuccess: at, sheetSyncCount: s.sheetSyncCount + 1 });
-    toast(s.sheetPrivateId ? "구글 시트 2개 파일에 동기화했습니다." : "교사 공유용 출석대장에 동기화했습니다. 연락처·심방노트는 관리자 전용 파일을 지정해야 보냅니다.");
+    toast(s.sheetPrivateId ? "구글 시트 2개 파일에 동기화했습니다." : "교사 공유용 출석대장에 동기화했습니다. 연락처·알레르기·심방노트는 관리자 전용 파일을 지정해야 보냅니다.");
   };
   const group = (title: string, badge: boolean, defs: SheetDef[], fileId: string | null | undefined) => (
     <>
@@ -120,8 +120,8 @@ export function Sheets() {
       </section>
       <section className="panel">
         <h2>동기화할 파일</h2>
-        <SheetFileField label="교사 공유용 출석대장" desc="학생(생년월일 포함)·교사 명부와 출석 기록 7개 시트가 들어갑니다. 연락처와 심방노트는 들어가지 않습니다." value={s.sheetSharedId} onSave={(id) => updateSettings({ sheetSharedId: id })} />
-        <SheetFileField label="관리자 전용 관리자료" desc="학생·보호자 연락처와 심방노트가 들어갑니다. 지정하지 않으면 이 두 시트는 보내지 않습니다." value={s.sheetPrivateId} onSave={(id) => updateSettings({ sheetPrivateId: id })} />
+        <SheetFileField label="교사 공유용 출석대장" desc="학생(생년월일 포함)·교사 명부와 출석 기록 7개 시트가 들어갑니다. 연락처·알레르기·심방노트는 들어가지 않습니다." value={s.sheetSharedId} onSave={(id) => updateSettings({ sheetSharedId: id })} />
+        <SheetFileField label="관리자 전용 관리자료" desc="보호자 연락처·형제자매·알레르기와 심방노트가 들어갑니다. 지정하지 않으면 이 두 시트는 보내지 않습니다." value={s.sheetPrivateId} onSave={(id) => updateSettings({ sheetPrivateId: id })} />
         {remoteEnabled && (sa?.email ? (
           <Note icon="info">각 구글 시트의 <b>공유</b>에서 <b className="num">{sa.email}</b> 을(를) <b>편집자</b>로 추가해야 앱이 시트에 쓸 수 있습니다.</Note>
         ) : (

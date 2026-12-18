@@ -45,9 +45,14 @@ export interface Student {
   birthDate?: string | null;
   classId: string;
   status: StudentStatus;
+  /** 학생 전화번호. 2026-12-18부터 화면·Excel·구글 시트에 보이지 않는다 (저장된 값은 그대로 둔다) */
   phone: string;
   guardianPhone: string;
   guardianRel: string;
+  /** 형제자매 학생 이름. 직접 적는다 (예: "김하준, 김하은"). 없으면 빈 값 */
+  siblings: string;
+  /** 알레르기 (예: "우유, 땅콩"). 없으면 빈 값 */
+  allergy: string;
   /** 지정한 상 id (config/awards.ts). 없으면 비어 있다 */
   award?: string | null;
   photo?: string;

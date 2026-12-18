@@ -10,7 +10,7 @@ import { activeStudents, monthBirthdays, newFriendsReady, NEW_FRIEND_WEEKS, clas
 import { deleteStudent, deleteStudents, graduateStudents, statusForClass, longClassId, longGroupOf, longLabel, accountClasses, accountRecords, addClass, assignmentViolations, sameGroupClass, canDeleteAccounts, deleteAccount, deleteClass, canManageAccount, getData, canResetPassword, classCount, classLabel, classShort, moveStudents, resetPassword, sendStudentReminders, setAssignment, setUserActive, upsertStudent, upsertUser, useData, useMe } from "../lib/store";
 import { attendsClass, type ClassRoom, type Data, type Gender, type Role, type Student, type StudentStatus, type User } from "../lib/types";
 import { awardName } from "../config/awards";
-import { Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
+import { Allergy, Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
 import { AwardSheet } from "../ui/AwardSheet";
 import { Page, useAdminDate } from "./AdminApp";
 
@@ -297,7 +297,7 @@ const statusTone = (s: StudentStatus) => (s === "등록" ? "success" : s === "�
 
 function StudentForm({ student, onClose }: { student: Student | null; onClose: () => void }) {
   const d = useData();
-  const [f, setF] = useState<Omit<Student, "id">>(student ?? { name: "", classId: d.classes[0]?.id ?? "", gender: null, status: "등록", phone: "", guardianPhone: "", guardianRel: "모" });
+  const [f, setF] = useState<Omit<Student, "id">>(student ?? { name: "", classId: d.classes[0]?.id ?? "", gender: null, status: "등록", phone: "", guardianPhone: "", guardianRel: "모", siblings: "", allergy: "" });
   const [awardOpen, setAwardOpen] = useState(false);
   const [err, setErr] = useState("");
   const set = (k: keyof typeof f, v: string | null) => setF({ ...f, [k]: v });
@@ -305,13 +305,13 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
     if (!f.name.trim()) return setErr("이름을 입력해 주세요.");
     const c = d.classes.find((x) => x.id === f.classId);
     if (!c && f.status === "장결자") return setErr("장결자는 복귀할 반을 선택해 주세요.");
-    upsertStudent({ ...f, name: f.name.trim(), id: student?.id });
+    upsertStudent({ ...f, name: f.name.trim(), siblings: f.siblings.trim(), allergy: f.allergy.trim(), id: student?.id });
     toast(student ? "학생 정보를 수정했습니다." : "학생을 등록했습니다.");
     onClose();
   };
-  const inp = (label: string, k: "name" | "phone" | "guardianPhone" | "guardianRel", ph: string) => {
-    const tel = k === "phone" || k === "guardianPhone";
-    return <div className="field"><label>{label}</label><div className="input m"><input value={f[k]} placeholder={ph} type={tel ? "tel" : "text"} inputMode={tel ? "numeric" : undefined} onChange={(e) => set(k, tel ? formatPhone(e.target.value) : e.target.value)} aria-label={label} /></div></div>;
+  const inp = (label: string, k: "name" | "guardianPhone" | "guardianRel" | "siblings" | "allergy", ph: string) => {
+    const tel = k === "guardianPhone";
+    return <div className="field"><label>{label}</label><div className="input m"><input value={f[k]} placeholder={ph} type={tel ? "tel" : "text"} inputMode={tel ? "numeric" : undefined} maxLength={k === "siblings" || k === "allergy" ? 200 : undefined} onChange={(e) => set(k, tel ? formatPhone(e.target.value) : e.target.value)} aria-label={label} /></div></div>;
   };
   return (
     <>
@@ -336,9 +336,10 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
           <SelectBox label="상태" value={statusForClass(f.classId, f.status)} onChange={(v) => set("status", v)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</SelectBox>
           {d.classes.find((c) => c.id === f.classId)?.grade === 0 ? <span className="t-xs muted">새친구반 학생은 '새친구' 상태가 됩니다</span> : f.status === "새친구" ? <span className="t-xs muted">새친구반이 아니면 '등록' 상태가 됩니다</span> : null}
         </div>
-        {inp("학생 연락처", "phone", "010-0000-0000")}
         {inp("보호자 연락처", "guardianPhone", "010-0000-0000")}
         {inp("보호자 관계", "guardianRel", "모 / 부 / 조모 등")}
+        {inp("형제자매", "siblings", "형제자매 학생 이름 (예: 김하준, 김하은)")}
+        {inp("알레르기", "allergy", "예: 우유, 땅콩")}
         <div className="field"><label>상</label>
           <button type="button" className="selbox" aria-haspopup="dialog" aria-label={`상: ${awardName(f.award) ?? "상 없음"}`} onClick={() => setAwardOpen(true)}>
             <span className="selbox-text">{awardName(f.award) ?? "상 없음"}</span>
@@ -383,9 +384,10 @@ export function StudentDetailModal({ student, onClose }: { student: Student; onC
       <div className="grid cols-4" style={{ gap: 12 }}>
         <div className="col g4"><span className="t-xs muted">생년월일</span><strong className="sb num">{fmtBirth(student.birthDate) || "-"}</strong></div>
         <div className="col g4"><span className="t-xs muted">담임교사</span><strong className="sb">{c ? homeroomName(d, c.id) : "-"}</strong></div>
-        <div className="col g4"><span className="t-xs muted">학생 연락처</span><strong className="sb num">{student.phone || "-"}</strong></div>
+        <div className="col g4"><span className="t-xs muted">형제자매</span><strong className="sb" style={{ overflowWrap: "anywhere" }}>{student.siblings || "-"}</strong></div>
         <div className="col g4"><span className="t-xs muted">보호자 ({student.guardianRel})</span><strong className="sb num">{student.guardianPhone || "-"}</strong></div>
       </div>
+      {student.allergy && <div className="col g4"><span className="t-xs muted">알레르기</span><Allergy text={student.allergy} /></div>}
       <div className="row g12 wrap">
         {dates.slice(-10).map((dt) => (
           <div key={dt} className="col center g6"><span className="t-xs muted">{fmtMD(dt)}</span><MarkDot mark={d.studentMarks[`${dt}|${student.id}`]} /></div>
@@ -460,7 +462,7 @@ export function Students() {
     return d.students
       .map((s) => ({ s, c: classOf(d, s), teacher: homeroomName(d, s.classId) }))
       .filter(({ s, c, teacher }) => {
-        if (term && !(s.name.includes(term) || s.phone.replace(/-/g, "").includes(term) || s.guardianPhone.replace(/-/g, "").includes(term) || teacher.includes(term))) return false;
+        if (term && !(s.name.includes(term) || s.guardianPhone.replace(/-/g, "").includes(term) || teacher.includes(term))) return false;
         if (group && String(c?.group) !== group) return false;
         if (grade && String(c?.grade) !== grade) return false;
         const lg = longGroupOf(classId);
@@ -497,11 +499,11 @@ export function Students() {
     const picked = d.students.filter((s) => sel.has(s.id)).map((s) => ({ s, c: classOf(d, s) })).sort((a, b) => (a.c && b.c ? d.classes.indexOf(a.c) - d.classes.indexOf(b.c) : 0) || a.s.name.localeCompare(b.s.name, "ko"));
     const uname = (id?: string | null) => d.users.find((u) => u.id === id)?.name ?? "";
     const lines = picked.flatMap(({ s, c }) => {
-      const info = [s.name, s.gender ?? "", fmtBirth(s.birthDate), c ? `${c.group}부` : "", c ? c.grade || "새친구반" : "", c && c.grade ? c.no : "", homeroomName(d, s.classId), s.phone, s.guardianPhone, s.guardianRel, s.status, pctText(personRate(d.studentMarks, s.id, dates).rate)];
+      const info = [s.name, s.gender ?? "", fmtBirth(s.birthDate), c ? `${c.group}부` : "", c ? c.grade || "새친구반" : "", c && c.grade ? c.no : "", homeroomName(d, s.classId), s.guardianPhone, s.guardianRel, s.siblings, s.allergy, s.status, pctText(personRate(d.studentMarks, s.id, dates).rate)];
       const notes = d.notes.filter((n) => n.studentId === s.id).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
       return notes.length ? notes.map((n) => [...info, notes.length, n.date, n.reason ?? "", n.content, uname(n.authorId), canSeeReply ? threadText(d, n) : "", (() => { const r = canSeeReply ? lastPastorReply(d, n) : undefined; return r ? uname(r.authorId) : ""; })(), (() => { const r = canSeeReply ? lastPastorReply(d, n) : undefined; return r ? fmtAt(r.createdAt) : ""; })()]) : [[...info, 0, "", "", "", "", "", "", ""]];
     });
-    download(`학생_심방노트_${date}.csv`, toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "담임교사", "학생 연락처", "보호자 연락처", "보호자 관계", "상태", "출석률", "심방노트 수", "심방 주일", "결석 사유", "심방노트 내용", "작성 교사", "심방 답변·답글 (대화 순서대로)", "마지막 답변자", "마지막 답변일"], ...lines]));
+    download(`학생_심방노트_${date}.csv`, toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "담임교사", "보호자 연락처", "보호자 관계", "형제자매", "알레르기", "상태", "출석률", "심방노트 수", "심방 주일", "결석 사유", "심방노트 내용", "작성 교사", "심방 답변·답글 (대화 순서대로)", "마지막 답변자", "마지막 답변일"], ...lines]));
     toast(`${picked.length}명의 명부와 심방노트를 내려받았습니다.`);
   };
   const graduate = async () => {
@@ -516,7 +518,7 @@ export function Students() {
   const toggleAll = () => setSel(allSelected ? new Set() : new Set(rows.map(({ s }) => s.id)));
 
   const exportCsv = () =>
-    download(`학생명부_${date}.csv`, toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "담임교사", "학생 연락처", "보호자 연락처", "보호자 관계", "상태", "출석률"], ...rows.map(({ s, c, teacher }) => [s.name, s.gender ?? "", fmtBirth(s.birthDate), c ? `${c.group}부` : "", c ? (c.grade ? gradeShortName(c.grade) : "새친구반") : "", c && c.grade ? c.no : "", teacher, s.phone, s.guardianPhone, s.guardianRel, s.status, pctText(personRate(d.studentMarks, s.id, dates).rate)])]));
+    download(`학생명부_${date}.csv`, toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "담임교사", "보호자 연락처", "보호자 관계", "형제자매", "알레르기", "상태", "출석률"], ...rows.map(({ s, c, teacher }) => [s.name, s.gender ?? "", fmtBirth(s.birthDate), c ? `${c.group}부` : "", c ? (c.grade ? gradeShortName(c.grade) : "새친구반") : "", c && c.grade ? c.no : "", teacher, s.guardianPhone, s.guardianRel, s.siblings, s.allergy, s.status, pctText(personRate(d.studentMarks, s.id, dates).rate)])]));
 
   const importCsv = async (file: File) => {
     const all = parseCSV(await file.text());
@@ -526,13 +528,14 @@ export function Students() {
     const hasGender = head.some((h) => /성별/.test(h));
     const hasBirth = head.some((h) => /생년월일|생일/.test(h));
     const base = 1 + (hasGender ? 1 : 0) + (hasBirth ? 1 : 0);
-    const idx = { name: col(/^이름/, 0), sex: hasGender ? col(/성별/, 1) : -1, birth: hasBirth ? col(/생년월일|생일/, 2) : -1, g: col(/그룹|부$/, base), gr: col(/학년/, base + 1), no: col(/^반$/, base + 2), phone: col(/학생연락처/, base + 3), guardian: col(/보호자연락처/, base + 4), rel: col(/보호자관계/, base + 5) };
-    const lines = all.slice(1).map((r) => { const at = (i: number) => (i >= 0 ? r[i] ?? "" : ""); return [at(idx.name), at(idx.sex), at(idx.g), at(idx.gr), at(idx.no), at(idx.phone), at(idx.guardian), at(idx.rel), at(idx.birth)]; });
+    const idx = { name: col(/^이름/, 0), sex: hasGender ? col(/성별/, 1) : -1, birth: hasBirth ? col(/생년월일|생일/, 2) : -1, g: col(/그룹|부$/, base), gr: col(/학년/, base + 1), no: col(/^반$/, base + 2), guardian: col(/보호자연락처/, base + 3), rel: col(/보호자관계/, base + 4), siblings: col(/형제|자매/, -1), allergy: col(/알레르기|알러지/, -1) };
+    // 예전 양식의 '학생 연락처' 칸은 읽지 않는다
+    const lines = all.slice(1).map((r) => { const at = (i: number) => (i >= 0 ? r[i] ?? "" : ""); return [at(idx.name), at(idx.sex), at(idx.g), at(idx.gr), at(idx.no), at(idx.guardian), at(idx.rel), at(idx.siblings), at(idx.allergy), at(idx.birth)]; });
     // 이름만 있으면 등록한다. 그룹·학년·반이 비었거나 맞는 반이 없으면 '반 미배정'으로 등록
     let ok = 0;
     const unassigned: string[] = [];
     const clean = (v?: string) => (v ?? "").trim();
-    for (const [rawName, sex, g, gr, no, phone, guardian, rel, birth] of lines) {
+    for (const [rawName, sex, g, gr, no, guardian, rel, siblings, allergy, birth] of lines) {
       const name = clean(rawName);
       if (!name) continue;
       const gender: Gender | null = /^\s*(남|남자|M)\s*$/i.test(sex ?? "") ? "남" : /^\s*(여|여자|F)\s*$/i.test(sex ?? "") ? "여" : null;
@@ -541,7 +544,7 @@ export function Students() {
       const nf = /새친구/.test(`${gr ?? ""}${no ?? ""}`);
       const c = nf ? d.classes.find((x) => x.grade === 0 && String(x.group) === num(g)) : d.classes.find((x) => String(x.group) === num(g) && x.grade === parseGrade(gr) && String(x.no) === num(no));
       if (!c) unassigned.push(name);
-      upsertStudent({ name, gender, birthDate: parseBirth(birth), classId: c ? c.id : "", status: "등록", phone: clean(phone), guardianPhone: clean(guardian), guardianRel: clean(rel) });
+      upsertStudent({ name, gender, birthDate: parseBirth(birth), classId: c ? c.id : "", status: "등록", phone: "", guardianPhone: clean(guardian), guardianRel: clean(rel), siblings: clean(siblings).slice(0, 200), allergy: clean(allergy).slice(0, 200) });
       ok++;
     }
     if (!ok) return toast("등록할 학생이 없습니다. 첫 칸에 학생 이름이 있는지 확인해 주세요.", "error");
@@ -554,7 +557,7 @@ export function Students() {
       <section className="panel filter-panel">
         <div className="input m">
           <Icon name="search" size={16} />
-          <input placeholder="이름, 학생·보호자 전화번호, 담당 교사로 검색" value={q} onChange={(e) => upd(setQ)(e.target.value)} aria-label="학생 검색" />
+          <input placeholder="이름, 보호자 전화번호, 담당 교사로 검색" value={q} onChange={(e) => upd(setQ)(e.target.value)} aria-label="학생 검색" />
         </div>
         <div className="filter-row">
           <SelectBox label="그룹" value={group} onChange={upd(setGroup)}><option value="">그룹: 전체</option><option value="1">그룹: 1부</option><option value="2">그룹: 2부</option></SelectBox>
@@ -579,24 +582,24 @@ export function Students() {
             {canDeleteStudent && <Button variant="outline" size="s" className="btn-del" disabled={!sel.size} onClick={() => void removeSelected()}><Icon name="trash" size={14} />선택 학생 삭제</Button>}
             <Button variant="outline" size="s" onClick={exportCsv}><Icon name="download" size={14} />Excel 다운로드</Button>
             <Button variant="secondary" size="s" onClick={() => fileRef.current?.click()}>Excel/CSV 일괄 등록</Button>
-            <Button variant="outline" size="s" className="btn-line" onClick={() => download("학생_일괄등록_양식.csv", toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "학생 연락처", "보호자 연락처", "보호자 관계"], ["홍길동", "남", "2016-03-07", `${GROUPS[0]}부`, gradeShortName(GRADES[0]), 2, "010-0000-0000", "010-0000-0000", "모"], ["김하늘", "여", "2015-11-21", `${GROUPS[GROUPS.length - 1]}부`, gradeShortName(GRADES[1] ?? GRADES[0]), 1, "010-0000-0000", "010-0000-0000", "부"]]))}><Icon name="download" size={14} />양식 받기</Button>
+            <Button variant="outline" size="s" className="btn-line" onClick={() => download("학생_일괄등록_양식.csv", toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "보호자 연락처", "보호자 관계", "형제자매", "알레르기"], ["홍길동", "남", "2016-03-07", `${GROUPS[0]}부`, gradeShortName(GRADES[0]), 2, "010-0000-0000", "모", "홍길순", "우유, 땅콩"], ["김하늘", "여", "2015-11-21", `${GROUPS[GROUPS.length - 1]}부`, gradeShortName(GRADES[1] ?? GRADES[0]), 1, "010-0000-0000", "부", "", ""]]))}><Icon name="download" size={14} />양식 받기</Button>
             <Button size="s" onClick={() => setEdit("new")}><Icon name="plus" size={14} />학생 등록</Button>
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importCsv(f); e.target.value = ""; }} />
           </div>
         </div>
         <div className="tablewrap">
           <table className="tbl">
-            <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="검색 결과 전체 선택" title="검색 결과 전체 선택" /></th><th>학생</th><th>성별</th><th>생년월일</th><th>그룹</th><th>학년</th><th>반</th><th>담임교사</th><th>학생 연락처</th><th>보호자 연락처</th><th>상태</th><th>출석률</th><th>관리</th></tr></thead>
+            <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="검색 결과 전체 선택" title="검색 결과 전체 선택" /></th><th>학생</th><th>성별</th><th>생년월일</th><th>그룹</th><th>학년</th><th>반</th><th>담임교사</th><th>보호자 연락처</th><th>형제자매</th><th>상태</th><th>출석률</th><th>관리</th></tr></thead>
             <tbody>
               {view.map(({ s, c, teacher }) => (
                 <tr key={s.id}>
                   <td><input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={`${s.name} 선택`} /></td>
-                  <td><span className="row g8"><PhotoAvatar name={s.name} photo={s.photo} size={40} /><strong className="sb">{s.name}</strong><AwardBadge award={s.award} />{readyIds.has(s.id) && <Badge tone="warning">반 배정 대상</Badge>}</span></td>
+                  <td><span className="row g8"><PhotoAvatar name={s.name} photo={s.photo} size={40} /><span className="col g4"><strong className="sb">{s.name}</strong><Allergy text={s.allergy} /></span><AwardBadge award={s.award} />{readyIds.has(s.id) && <Badge tone="warning">반 배정 대상</Badge>}</span></td>
                   <td>{s.gender ?? "-"}</td>
                   <td className="num">{fmtBirth(s.birthDate) || "-"}</td>
                   <td>{c ? `${c.group}부` : "-"}</td><td>{c ? (c.grade ? gradeName(c.grade) : "새친구") : "-"}</td><td>{s.status === "장결자" ? <span className="col"><span className="sb c-warning">장결자반</span>{c && <span className="t-xs muted">원래 {c.no}반</span>}</span> : c ? (c.grade ? `${c.no}반` : "새친구반") : <span className="sb c-warning">미배정</span>}</td>
                   <td>{s.status === "장결자" ? "-" : teacher}</td>
-                  <td className="num">{s.phone || "-"}</td><td className="num">{s.guardianPhone || "-"}</td>
+                  <td className="num">{s.guardianPhone || "-"}</td><td>{s.siblings || "-"}</td>
                   <td><Badge tone={statusTone(s.status)}>{s.status}</Badge></td>
                   <td className="sb num">{pctText(personRate(d.studentMarks, s.id, dates).rate)}</td>
                   <td><span className="row g6"><Button variant="outline" size="s" onClick={() => setDetail(s)}>상세</Button><RowMenu label={`${s.name} 더보기`} items={[{ icon: "edit", label: "수정", onSelect: () => setEdit(s) }, ...(canDeleteStudent ? [{ icon: "trash", label: "삭제", danger: true, onSelect: () => void removeStudent(s) }] : [])]} /></span></td>

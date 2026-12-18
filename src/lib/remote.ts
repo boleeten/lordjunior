@@ -73,7 +73,7 @@ async function fetchAll<T>(table: string, opts: FetchOpts = {}): Promise<T[]> {
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
 /** 학생 사진(data URL, 한 명당 최대 24KB)은 첫 화면에서 빼고, 화면이 뜬 뒤 따로 받는다 */
-const STUDENT_COLUMNS = "id,name,gender,birth_date,class_id,status,phone,guardian_phone,guardian_rel,award";
+const STUDENT_COLUMNS = "id,name,gender,birth_date,class_id,status,phone,guardian_phone,guardian_rel,siblings,allergy,award";
 
 /** 본인이 로그인했을 때만 목록에 보이는 계정(운영·개발용). 다른 계정에는 사용자 목록·배정에서 빠진다. */
 const HIDDEN_LOGIN_IDS = ["boleeten"];
