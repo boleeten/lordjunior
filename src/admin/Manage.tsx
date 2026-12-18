@@ -11,6 +11,7 @@ import { deleteStudent, deleteStudents, graduateStudents, statusForClass, longCl
 import { attendsClass, type ClassRoom, type Data, type Gender, type Role, type Student, type StudentStatus, type User } from "../lib/types";
 import { awardName } from "../config/awards";
 import { Allergy, Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
+import { useHeadDrag } from "../ui/useHeadDrag";
 import { AwardSheet } from "../ui/AwardSheet";
 import { Page, useAdminDate } from "./AdminApp";
 
@@ -480,6 +481,7 @@ export function Students() {
   }, [d, q, group, grade, classId, status, mark, streakOnly, birth, readyOnly, readyIds, date, dates]);
 
   const view = rows;
+  const headDrag = useHeadDrag();
   const reset = () => { setQ(""); setGroup(""); setGrade(""); setClassId(""); setStatus("등록"); setMark(""); setStreakOnly(false); setBirth(""); setReadyOnly(false); };
   const upd = (f: (v: string) => void) => (v: string) => f(v);
   /** 반 필터: 새친구반을 고르면 상태를 '새친구'로, 새친구반에서 다른 반으로 바꾸면 '등록'으로 맞춘다 */
@@ -589,7 +591,7 @@ export function Students() {
         </div>
         <div className="tablewrap">
           <table className="tbl">
-            <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="검색 결과 전체 선택" title="검색 결과 전체 선택" /></th><th>학생</th><th>받은상</th><th>성별</th><th>생년월일</th><th>그룹</th><th>학년</th><th>반</th><th>담임교사</th><th>보호자 연락처</th><th>형제자매</th><th>상태</th><th>출석률</th><th>관리</th></tr></thead>
+            <thead {...headDrag}><tr><th style={{ width: 36 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="검색 결과 전체 선택" title="검색 결과 전체 선택" /></th><th>학생</th><th>받은상</th><th>성별</th><th>생년월일</th><th>그룹</th><th>학년</th><th>반</th><th>담임교사</th><th>보호자 연락처</th><th>형제자매</th><th>상태</th><th>출석률</th><th>관리</th></tr></thead>
             <tbody>
               {view.map(({ s, c, teacher }) => (
                 <tr key={s.id}>
