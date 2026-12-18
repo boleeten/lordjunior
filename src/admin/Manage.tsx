@@ -9,7 +9,7 @@ import { toast } from "../lib/remote";
 import { activeStudents, monthBirthdays, newFriendsReady, NEW_FRIEND_WEEKS, classSummary, consecutiveAbsences, download, groupTeachers, homeroomName, parseCSV, pctText, personRate, roster, studentsSummary, teacherDuty, teacherSummary, toCSV, yearSundays, type Summary } from "../lib/stats";
 import { deleteStudent, deleteStudents, graduateStudents, statusForClass, longClassId, longGroupOf, longLabel, accountClasses, accountRecords, addClass, assignmentViolations, sameGroupClass, canDeleteAccounts, deleteAccount, deleteClass, canManageAccount, getData, canResetPassword, classCount, classLabel, classShort, moveStudents, resetPassword, sendStudentReminders, setAssignment, setUserActive, upsertStudent, upsertUser, useData, useMe } from "../lib/store";
 import { attendsClass, type ClassRoom, type Data, type Gender, type Role, type Student, type StudentStatus, type User } from "../lib/types";
-import { AWARDS, awardName } from "../config/awards";
+import { awardName } from "../config/awards";
 import { Allergy, Avatar, AwardBadge, Badge, Button, Icon, MarkDot, Modal, Note, PhotoAvatar, Progress, Seg } from "../ui";
 import { AwardSheet } from "../ui/AwardSheet";
 import { Page, useAdminDate } from "./AdminApp";
@@ -479,14 +479,8 @@ export function Students() {
       .sort((a, b) => (birth ? (a.s.birthDate ?? "").slice(8).localeCompare((b.s.birthDate ?? "").slice(8)) : 0) || (a.c && b.c ? d.classes.indexOf(a.c) - d.classes.indexOf(b.c) : 0) || a.s.name.localeCompare(b.s.name, "ko"));
   }, [d, q, group, grade, classId, status, mark, streakOnly, birth, readyOnly, readyIds, date, dates]);
 
-  // 받은상 제목을 누르면 상 목록 순서로 묶어 보여 준다 (상 없는 학생은 뒤, 같은 상 안에서는 원래 순서)
-  const [byAward, setByAward] = useState(false);
-  const view = useMemo(() => {
-    if (!byAward) return rows;
-    const rank = (id?: string | null) => { const i = AWARDS.findIndex((a) => a.id === id); return i < 0 ? AWARDS.length : i; };
-    return [...rows].sort((a, b) => rank(a.s.award) - rank(b.s.award));
-  }, [rows, byAward]);
-  const reset = () => { setQ(""); setGroup(""); setGrade(""); setClassId(""); setStatus("등록"); setMark(""); setStreakOnly(false); setBirth(""); setReadyOnly(false); setByAward(false); };
+  const view = rows;
+  const reset = () => { setQ(""); setGroup(""); setGrade(""); setClassId(""); setStatus("등록"); setMark(""); setStreakOnly(false); setBirth(""); setReadyOnly(false); };
   const upd = (f: (v: string) => void) => (v: string) => f(v);
   /** 반 필터: 새친구반을 고르면 상태를 '새친구'로, 새친구반에서 다른 반으로 바꾸면 '등록'으로 맞춘다 */
   const pickClass = (v: string) => {
@@ -595,7 +589,7 @@ export function Students() {
         </div>
         <div className="tablewrap">
           <table className="tbl">
-            <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="검색 결과 전체 선택" title="검색 결과 전체 선택" /></th><th>학생</th><th aria-sort={byAward ? "ascending" : "none"}><button type="button" className={`th-sort ${byAward ? "on" : ""}`} title={byAward ? "반 순서로 되돌리기" : "받은상별로 모아 보기"} onClick={() => setByAward(!byAward)}>받은상<Icon name="down" size={12} stroke={2.2} /></button></th><th>성별</th><th>생년월일</th><th>그룹</th><th>학년</th><th>반</th><th>담임교사</th><th>보호자 연락처</th><th>형제자매</th><th>상태</th><th>출석률</th><th>관리</th></tr></thead>
+            <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="검색 결과 전체 선택" title="검색 결과 전체 선택" /></th><th>학생</th><th>받은상</th><th>성별</th><th>생년월일</th><th>그룹</th><th>학년</th><th>반</th><th>담임교사</th><th>보호자 연락처</th><th>형제자매</th><th>상태</th><th>출석률</th><th>관리</th></tr></thead>
             <tbody>
               {view.map(({ s, c, teacher }) => (
                 <tr key={s.id}>
