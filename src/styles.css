@@ -556,6 +556,14 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .img-viewer-prev { left: 12px; }
 .img-viewer-next { right: 12px; }
 .msg-selbar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: #eff6ff; box-shadow: inset 0 0 0 1px #bfdbfe; font-size: 14px; color: var(--primary); }
+/* 모바일: 첫 줄은 선택 건수·선택 해제, 둘째 줄은 회수·삭제 버튼 (한 줄에 두면 버튼이 박스 밖으로 나간다) */
+@media (max-width: 860px) {
+  .msg-selbar { flex-wrap: wrap; gap: 10px 8px; padding: 12px; }
+  .msg-selbar > strong { flex: 1 0 calc(100% - 90px); white-space: nowrap; }
+  .msg-selbar > .link { white-space: nowrap; }
+  .msg-selbar > .grow { display: none; }
+  .msg-selbar > .btn { flex: 1 1 auto; }
+}
 .msg-tbl th.msg-chk, .msg-tbl td.msg-chk { width: 44px; padding-right: 0; }
 .msg-tbl td.msg-chk .chk { padding: 6px; margin: -6px; }
 .tbl tr.click.on td { background: #f5f9ff; }
