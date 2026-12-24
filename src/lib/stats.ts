@@ -138,12 +138,28 @@ export function toCSV(rows: (string | number | null | undefined)[][]): string {
   return rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
 }
 
+/** CSV 읽기. 큰따옴표로 묶인 칸 안의 쉼표·줄바꿈은 칸을 나누지 않는다 (예: "우유, 땅콩") */
 export function parseCSV(text: string): string[][] {
-  return text
-    .replace(/^﻿/, "")
-    .split(/\r?\n/)
-    .filter((l) => l.trim())
-    .map((l) => l.split(",").map((c) => c.trim().replace(/^"|"$/g, "")));
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const endCell = () => { row.push(cell.trim()); cell = ""; };
+  const endRow = () => { endCell(); if (row.length > 1 || row[0]) rows.push(row); row = []; };
+  const src = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (src[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"' && !cell.trim()) { quoted = true; cell = ""; }
+    else if (ch === ",") endCell();
+    else if (ch === "\n") endRow();
+    else if (ch !== "\r") cell += ch;
+  }
+  endRow();
+  return rows;
 }
 
 /** 생년월일이 m월(1~12)인 학생을 날짜순으로. today가 생일이면 isToday */

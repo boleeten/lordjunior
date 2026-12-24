@@ -531,28 +531,41 @@ export function Students() {
     const hasGender = head.some((h) => /성별/.test(h));
     const hasBirth = head.some((h) => /생년월일|생일/.test(h));
     const base = 1 + (hasGender ? 1 : 0) + (hasBirth ? 1 : 0);
-    const idx = { name: col(/^이름/, 0), sex: hasGender ? col(/성별/, 1) : -1, birth: hasBirth ? col(/생년월일|생일/, 2) : -1, g: col(/그룹|부$/, base), gr: col(/학년/, base + 1), no: col(/^반$/, base + 2), guardian: col(/보호자연락처/, base + 3), rel: col(/보호자관계/, base + 4), siblings: col(/형제|자매/, -1), allergy: col(/알레르기|알러지/, -1) };
+    const idx = { name: col(/^이름/, 0), sex: hasGender ? col(/성별/, 1) : -1, birth: hasBirth ? col(/생년월일|생일/, 2) : -1, g: col(/그룹|부$/, base), gr: col(/학년/, base + 1), no: col(/^반$/, base + 2), guardian: col(/보호자연락처/, base + 3), rel: col(/보호자관계/, base + 4), siblings: col(/형제|자매/, -1), allergy: col(/알레르기|알러지/, -1), status: col(/^상태$/, -1) };
     // 예전 양식의 '학생 연락처' 칸은 읽지 않는다
-    const lines = all.slice(1).map((r) => { const at = (i: number) => (i >= 0 ? r[i] ?? "" : ""); return [at(idx.name), at(idx.sex), at(idx.g), at(idx.gr), at(idx.no), at(idx.guardian), at(idx.rel), at(idx.siblings), at(idx.allergy), at(idx.birth)]; });
-    // 이름만 있으면 등록한다. 그룹·학년·반이 비었거나 맞는 반이 없으면 '반 미배정'으로 등록
-    let ok = 0;
-    const unassigned: string[] = [];
+    const lines = all.slice(1).map((r) => { const at = (i: number) => (i >= 0 ? r[i] ?? "" : ""); return [at(idx.name), at(idx.sex), at(idx.g), at(idx.gr), at(idx.no), at(idx.guardian), at(idx.rel), at(idx.siblings), at(idx.allergy), at(idx.birth), at(idx.status)]; });
+    // 이름만 있으면 등록한다. 그룹·학년·반이 비었거나 맞는 반이 없으면 '반 미배정'으로 등록. 상태가 비었으면 '등록'
     const clean = (v?: string) => (v ?? "").trim();
-    for (const [rawName, sex, g, gr, no, guardian, rel, siblings, allergy, birth] of lines) {
+    const num = (v?: string) => clean(v).replace(/[^0-9]/g, "");
+    const wrong: string[] = [];
+    const list = lines.flatMap(([rawName, sex, g, gr, no, guardian, rel, siblings, allergy, birth, rawStatus], i) => {
       const name = clean(rawName);
-      if (!name) continue;
+      if (!name) return [];
       const gender: Gender | null = /^\s*(남|남자|M)\s*$/i.test(sex ?? "") ? "남" : /^\s*(여|여자|F)\s*$/i.test(sex ?? "") ? "여" : null;
-      const num = (v?: string) => clean(v).replace(/[^0-9]/g, "");
       // 학년이나 반 칸에 '새친구'라고 적으면 그 부의 새친구반
       const nf = /새친구/.test(`${gr ?? ""}${no ?? ""}`);
       const c = nf ? d.classes.find((x) => x.grade === 0 && String(x.group) === num(g)) : d.classes.find((x) => String(x.group) === num(g) && x.grade === parseGrade(gr) && String(x.no) === num(no));
-      if (!c) unassigned.push(name);
-      upsertStudent({ name, gender, birthDate: parseBirth(birth), classId: c ? c.id : "", status: "등록", phone: "", guardianPhone: clean(guardian), guardianRel: clean(rel), siblings: clean(siblings).slice(0, 200), allergy: clean(allergy).slice(0, 200) });
-      ok++;
-    }
+      const text = (rawStatus ?? "").replace(/\s/g, "") || "등록";
+      const status = STATUSES.find((x) => x === text);
+      const at = `${i + 2}번째 줄 ${name}`;
+      if (!status) wrong.push(`${at}: 상태 '${text}'은(는) 없는 상태입니다. (${STATUSES.join(", ")} 중 하나)`);
+      else if (status === "진급예정" && (c ? c.grade !== GRADES[0] : !!clean(gr) && parseGrade(gr) !== GRADES[0])) wrong.push(`${at}: 진급예정은 ${gradeName(GRADES[0])} 반만 적을 수 있습니다.`);
+      else if (status === "장결자" && !c) wrong.push(`${at}: 장결자는 복귀할 반을 적어 주세요.`);
+      return [{ name, gender, birthDate: parseBirth(birth), classId: c ? c.id : "", status: status ?? "등록", phone: "", guardianPhone: clean(guardian), guardianRel: clean(rel), siblings: clean(siblings).slice(0, 200), allergy: clean(allergy).slice(0, 200) }];
+    });
+    // 잘못 적은 줄이 있으면 한 명도 등록하지 않는다 (고쳐서 다시 올릴 때 두 번 등록되지 않게)
+    if (wrong.length) return window.alert(`등록하지 않았습니다. 아래 줄을 고쳐서 다시 올려 주세요.\n\n${wrong.slice(0, 8).join("\n")}${wrong.length > 8 ? `\n외 ${wrong.length - 8}줄` : ""}`);
+    list.forEach((x) => upsertStudent(x));
+    const ok = list.length;
+    const unassigned = list.filter((x) => !x.classId).map((x) => x.name);
+    const pre = list.filter((x) => x.status === "진급예정");
     if (!ok) return toast("등록할 학생이 없습니다. 첫 칸에 학생 이름이 있는지 확인해 주세요.", "error");
-    toast(`${ok}명 등록${unassigned.length ? ` · 그중 ${unassigned.length}명은 반 미배정(반 정보 없음): ${unassigned.slice(0, 3).join(", ")}${unassigned.length > 3 ? " 등" : ""} — 반 필터 '미배정'에서 확인 후 반을 지정해 주세요.` : ""}`);
-    if (unassigned.length) { setClassId("none"); setStatus(""); }
+    toast(`${ok}명 등록${pre.length ? ` (진급예정 ${pre.length}명)` : ""}${unassigned.length ? ` · 그중 ${unassigned.length}명은 반 미배정(반 정보 없음): ${unassigned.slice(0, 3).join(", ")}${unassigned.length > 3 ? " 등" : ""} — 반 필터 '미배정'에서 확인 후 반을 지정해 주세요.` : ""}`);
+    // 진급예정은 상태 필터를 골라야 보이므로, 진급예정만 올렸거나 반을 정하지 않은 진급예정이 있으면 그 목록을 보여 준다
+    const showPre = pre.length === ok || pre.some((x) => !x.classId);
+    if (unassigned.length) setClassId("none");
+    if (showPre) setStatus("진급예정");
+    else if (unassigned.length) setStatus("");
   };
 
   return (
@@ -585,7 +598,7 @@ export function Students() {
             {canDeleteStudent && <Button variant="outline" size="s" className="btn-del" disabled={!sel.size} onClick={() => void removeSelected()}><Icon name="trash" size={14} />선택 학생 삭제</Button>}
             <Button variant="outline" size="s" onClick={exportCsv}><Icon name="download" size={14} />Excel 다운로드</Button>
             <Button variant="secondary" size="s" onClick={() => fileRef.current?.click()}>Excel/CSV 일괄 등록</Button>
-            <Button variant="outline" size="s" className="btn-line" onClick={() => download("학생_일괄등록_양식.csv", toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "보호자 연락처", "보호자 관계", "형제자매", "알레르기"], ["홍길동", "남", "2016-03-07", `${GROUPS[0]}부`, gradeShortName(GRADES[0]), 2, "010-0000-0000", "모", "홍길순", "우유, 땅콩"], ["김하늘", "여", "2015-11-21", `${GROUPS[GROUPS.length - 1]}부`, gradeShortName(GRADES[1] ?? GRADES[0]), 1, "010-0000-0000", "부", "", ""]]))}><Icon name="download" size={14} />양식 받기</Button>
+            <Button variant="outline" size="s" className="btn-line" onClick={() => download("학생_일괄등록_양식.csv", toCSV([["이름", "성별", "생년월일", "그룹", "학년", "반", "보호자 연락처", "보호자 관계", "형제자매", "알레르기", "상태"], ["홍길동", "남", "2016-03-07", `${GROUPS[0]}부`, gradeShortName(GRADES[0]), 2, "010-0000-0000", "모", "홍길순", "우유, 땅콩", "등록"], ["김하늘", "여", "2015-11-21", `${GROUPS[GROUPS.length - 1]}부`, gradeShortName(GRADES[1] ?? GRADES[0]), 1, "010-0000-0000", "부", "", "", "등록"], ["이새봄", "여", "2020-05-14", `${GROUPS[0]}부`, gradeShortName(GRADES[0]), 1, "010-0000-0000", "모", "", "", "진급예정"]]))}><Icon name="download" size={14} />양식 받기</Button>
             <Button size="s" onClick={() => setEdit("new")}><Icon name="plus" size={14} />학생 등록</Button>
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importCsv(f); e.target.value = ""; }} />
           </div>
