@@ -306,7 +306,7 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
     if (!f.name.trim()) return setErr("이름을 입력해 주세요.");
     const c = d.classes.find((x) => x.id === f.classId);
     if (!c && f.status === "장결자") return setErr("장결자는 복귀할 반을 선택해 주세요.");
-    if (f.status === "진급예정" && c?.grade !== GRADES[0]) return setErr(`진급예정 학생은 ${d.settings.year + 1}학년도에 들어갈 ${gradeName(GRADES[0])} 반을 선택해 주세요.`);
+    if (f.status === "진급예정" && c && c.grade !== GRADES[0]) return setErr(`진급예정 학생의 반은 ${gradeName(GRADES[0])} 반만 고를 수 있습니다. 아직 모르면 '반 미배정'으로 두세요.`);
     upsertStudent({ ...f, name: f.name.trim(), siblings: f.siblings.trim(), allergy: f.allergy.trim(), id: student?.id });
     toast(student ? "학생 정보를 수정했습니다." : "학생을 등록했습니다.");
     onClose();
@@ -336,7 +336,7 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
         </div>
         <div className="field"><label>상태</label>
           <SelectBox label="상태" value={statusForClass(f.classId, f.status)} onChange={(v) => set("status", v)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</SelectBox>
-          {d.classes.find((c) => c.id === f.classId)?.grade === 0 ? <span className="t-xs muted">새친구반 학생은 '새친구' 상태가 됩니다</span> : f.status === "새친구" ? <span className="t-xs muted">새친구반이 아니면 '등록' 상태가 됩니다</span> : f.status === "진급예정" ? <span className="t-xs muted">{d.settings.year + 1}학년도 전환 때까지 출석부·통계·교사 화면에 나오지 않습니다</span> : null}
+          {d.classes.find((c) => c.id === f.classId)?.grade === 0 ? <span className="t-xs muted">새친구반 학생은 '새친구' 상태가 됩니다</span> : f.status === "새친구" ? <span className="t-xs muted">새친구반이 아니면 '등록' 상태가 됩니다</span> : f.status === "진급예정" ? <span className="t-xs muted">{d.settings.year + 1}학년도 전환 때까지 출석부·통계·교사 화면에 나오지 않습니다. 반은 나중에 정해도 됩니다</span> : null}
         </div>
         {inp("보호자 연락처", "guardianPhone", "010-0000-0000")}
         {inp("보호자 관계", "guardianRel", "모 / 부 / 조모 등")}
@@ -538,6 +538,7 @@ export function Students() {
     const clean = (v?: string) => (v ?? "").trim();
     const num = (v?: string) => clean(v).replace(/[^0-9]/g, "");
     const wrong: string[] = [];
+    const unassigned: string[] = [];
     const list = lines.flatMap(([rawName, sex, g, gr, no, guardian, rel, siblings, allergy, birth, rawStatus], i) => {
       const name = clean(rawName);
       if (!name) return [];
@@ -551,18 +552,18 @@ export function Students() {
       if (!status) wrong.push(`${at}: 상태 '${text}'은(는) 없는 상태입니다. (${STATUSES.join(", ")} 중 하나)`);
       else if (status === "진급예정" && (c ? c.grade !== GRADES[0] : !!clean(gr) && parseGrade(gr) !== GRADES[0])) wrong.push(`${at}: 진급예정은 ${gradeName(GRADES[0])} 반만 적을 수 있습니다.`);
       else if (status === "장결자" && !c) wrong.push(`${at}: 장결자는 복귀할 반을 적어 주세요.`);
+      if (!c && !(status === "진급예정" && !clean(no))) unassigned.push(name); // 진급예정은 반을 비워 두고 나중에 정해도 된다
       return [{ name, gender, birthDate: parseBirth(birth), classId: c ? c.id : "", status: status ?? "등록", phone: "", guardianPhone: clean(guardian), guardianRel: clean(rel), siblings: clean(siblings).slice(0, 200), allergy: clean(allergy).slice(0, 200) }];
     });
     // 잘못 적은 줄이 있으면 한 명도 등록하지 않는다 (고쳐서 다시 올릴 때 두 번 등록되지 않게)
     if (wrong.length) return window.alert(`등록하지 않았습니다. 아래 줄을 고쳐서 다시 올려 주세요.\n\n${wrong.slice(0, 8).join("\n")}${wrong.length > 8 ? `\n외 ${wrong.length - 8}줄` : ""}`);
     list.forEach((x) => upsertStudent(x));
     const ok = list.length;
-    const unassigned = list.filter((x) => !x.classId).map((x) => x.name);
     const pre = list.filter((x) => x.status === "진급예정");
     if (!ok) return toast("등록할 학생이 없습니다. 첫 칸에 학생 이름이 있는지 확인해 주세요.", "error");
     toast(`${ok}명 등록${pre.length ? ` (진급예정 ${pre.length}명)` : ""}${unassigned.length ? ` · 그중 ${unassigned.length}명은 반 미배정(반 정보 없음): ${unassigned.slice(0, 3).join(", ")}${unassigned.length > 3 ? " 등" : ""} — 반 필터 '미배정'에서 확인 후 반을 지정해 주세요.` : ""}`);
-    // 진급예정은 상태 필터를 골라야 보이므로, 진급예정만 올렸거나 반을 정하지 않은 진급예정이 있으면 그 목록을 보여 준다
-    const showPre = pre.length === ok || pre.some((x) => !x.classId);
+    // 진급예정은 상태 필터를 골라야 보이므로, 진급예정만 올렸으면 그 목록을 보여 준다
+    const showPre = pre.length === ok;
     if (unassigned.length) setClassId("none");
     if (showPre) setStatus("진급예정");
     else if (unassigned.length) setStatus("");
