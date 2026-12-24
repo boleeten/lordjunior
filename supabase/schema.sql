@@ -48,7 +48,7 @@ create table if not exists junior.students (
   gender text check (gender in ('남', '여')),
   birth_date date, -- 생년월일. 관리자와 그 반 교사가 입력·수정
   class_id text references junior.classes (id), -- 비어 있으면 반 미배정
-  status text not null default '등록' check (status in ('등록', '새친구', '장결자', '교회이동', '졸업')),
+  status text not null default '등록' check (status in ('등록', '새친구', '장결자', '교회이동', '졸업', '진급예정')),
   phone text not null default '',
   guardian_phone text not null default '',
   guardian_rel text not null default '모',
