@@ -3,8 +3,11 @@ import { linkText, useImageUrls } from "../lib/messages";
 import type { TeacherMessage } from "../lib/types";
 import { Icon, useScrollLock } from ".";
 
-// 본문 속 주소(https://…, www.…)를 눌러서 열 수 있는 링크로 바꾼다
-const URL_RE = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+// 본문 속 주소(https://…, www.…, naver.com/…)를 눌러서 열 수 있는 링크로 바꾼다.
+// 앞부분 없이 쓴 주소는 흔한 끝자리(.com, .kr …)일 때만 — 파일 이름이나 날짜(12.25)가 링크가 되지 않게
+const URL_RE = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?:[a-z0-9-]+\.)+(?:com|net|org|kr|me|be|io|co|gl|gle|app|dev|tv|info|biz|page|link|site|shop|store|church|edu|gov|us|jp)(?![a-z0-9@_-])(?::\d+)?(?:[/?#][^\s<>"']*)?/gi;
+// 주소 바로 뒤에 붙여 쓴 한글(naver.com에서)은 주소가 아니다
+const GLUED = /^((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,})[가-힣]/i;
 const TRAIL = /[.,;:!?)\]}'"」』>…]+$/;
 
 export function Linkified({ text }: { text: string }) {
@@ -12,12 +15,13 @@ export function Linkified({ text }: { text: string }) {
   let last = 0;
   for (const m of text.matchAll(URL_RE)) {
     const start = m.index ?? 0;
-    let raw = m[0];
+    if (start > 0 && /[a-z0-9@._-]/i.test(text[start - 1]) && !/^https?:/i.test(m[0])) continue; // 이메일 주소의 뒷부분
+    let raw = m[0].match(GLUED)?.[1] ?? m[0];
     const tail = raw.match(TRAIL)?.[0] ?? "";
     // 괄호로 감싼 주소의 닫는 괄호는 떼고, 주소 안의 괄호 짝은 남긴다
     if (tail) raw = raw.slice(0, raw.length - tail.length);
     if (!raw) continue;
-    const href = raw.startsWith("www.") ? `https://${raw}` : raw;
+    const href = /^https?:/i.test(raw) ? raw : `https://${raw}`;
     let ok = true;
     try {
       const u = new URL(href);
