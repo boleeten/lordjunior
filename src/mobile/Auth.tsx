@@ -12,6 +12,7 @@ const DEMO_ACCOUNTS = [
   ["teacher_kim01", "교사", `1부 ${classLong(GRADES[0], 1)} 담임`, "/t"],
   ["head_park01", "부장교사", "교사 출결관리·관리자 화면 중 선택", undefined],
   ["pastor_han", "관리자", "목사님 · 계정 총괄", "/admin"],
+  ["teacher_song14", "일반 관리자", "송예진 · 학생·교사 데이터, 출결 운영", "/admin"],
 ] as const;
 
 const SAVED_ID_KEY = "ca-saved-id";
@@ -74,7 +75,7 @@ export function Login() {
             <p className="t-xs muted">예시 데이터로 동작하며, 입력한 내용은 이 브라우저에만 저장됩니다.</p>
             {DEMO_ACCOUNTS.map(([loginId, role, desc, target]) => (
               <button key={loginId} type="button" className="row g12" style={{ textAlign: "left" }} disabled={busy} onClick={() => void submit(loginId, DEMO_PASSWORD, target)}>
-                <span className="badge info" style={{ width: 72, justifyContent: "center" }}>{role}</span>
+                <span className="badge info" style={{ width: 84, justifyContent: "center" }}>{role}</span>
                 <span className="grow t-xs muted">{desc}</span>
                 <Icon name="right" size={16} />
               </button>
