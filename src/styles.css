@@ -92,6 +92,7 @@ h1, h2, h3, p { margin: 0; }
 .badge.info { background: var(--soft); color: var(--primary); }
 /* 학생 상 */
 .badge.award { gap: 4px; background: #fef3c7; color: #92400e; }
+.award-list { display: flex; flex-wrap: wrap; gap: 4px; width: max-content; max-width: 200px; }
 /* 알레르기 표시 */
 .allergy { display: inline-flex; align-items: flex-start; gap: 4px; width: fit-content; max-width: 100%; padding: 3px 8px; border-radius: 8px; background: var(--error-soft); color: var(--error); font-size: 12px; font-weight: 600; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
 .allergy svg { flex: none; margin-top: 2px; }

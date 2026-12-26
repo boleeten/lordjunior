@@ -55,7 +55,7 @@ export interface Student {
   siblings: string;
   /** 알레르기 (예: "우유, 땅콩"). 없으면 빈 값 */
   allergy: string;
-  /** 지정한 상 id (config/awards.ts). 없으면 비어 있다 */
+  /** 받은 상 id (config/awards.ts). 여러 개면 받은 순서대로 쉼표로 잇는다 (예: "joseph,david"). 없으면 비어 있다 */
   award?: string | null;
   photo?: string;
 }

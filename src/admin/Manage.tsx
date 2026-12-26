@@ -360,7 +360,7 @@ function StudentForm({ student, onClose }: { student: Student | null; onClose: (
         {inp("알레르기", "allergy", "예: 우유, 땅콩")}
         <div className="field"><label>상</label>
           <button type="button" className="selbox" aria-haspopup="dialog" aria-label={`상: ${awardName(f.award) ?? "상 없음"}`} onClick={() => setAwardOpen(true)}>
-            <span className="selbox-text">{awardName(f.award) ?? "상 없음"}</span>
+            <span className="selbox-text ellipsis">{awardName(f.award) ?? "상 없음"}</span>
             <Icon name="down" size={14} />
           </button>
         </div>
@@ -629,7 +629,7 @@ export function Students() {
                 <tr key={s.id}>
                   <td><input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={`${s.name} 선택`} /></td>
                   <td><span className="row g8"><PhotoAvatar name={s.name} photo={s.photo} size={40} /><span className="col g4"><strong className="sb">{s.name}</strong><Allergy text={s.allergy} /></span>{readyIds.has(s.id) && <Badge tone="warning">반 배정 대상</Badge>}</span></td>
-                  <td>{awardName(s.award) ? <AwardBadge award={s.award} /> : "-"}</td>
+                  <td>{awardName(s.award) ? <span className="award-list"><AwardBadge award={s.award} /></span> : "-"}</td>
                   <td>{s.gender ?? "-"}</td>
                   <td className="num">{fmtBirth(s.birthDate) || "-"}</td>
                   <td>{c ? `${c.group}부` : "-"}</td><td>{c ? (c.grade ? gradeName(c.grade) : "새친구") : "-"}</td><td>{s.status === "장결자" ? <span className="col"><span className="sb c-warning">장결자반</span>{c && <span className="t-xs muted">원래 {c.no}반</span>}</span> : c ? (c.grade ? `${c.no}반` : "새친구반") : <span className="sb c-warning">미배정</span>}</td>

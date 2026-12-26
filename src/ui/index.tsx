@@ -1,4 +1,4 @@
-import { awardName } from "../config/awards";
+import { awardList } from "../config/awards";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Mark } from "../lib/types";
 
@@ -81,10 +81,9 @@ export function Badge({ tone = "neutral", children }: { tone?: "success" | "erro
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
-/** 학생에게 지정한 상 이름. 상이 없으면 아무것도 보이지 않는다 */
+/** 학생이 받은 상 이름(여러 개면 하나씩 모두). 상이 없으면 아무것도 보이지 않는다 */
 export function AwardBadge({ award }: { award?: string | null }) {
-  const name = awardName(award);
-  return name ? <span className="badge award"><span aria-hidden>🏆</span>{name}</span> : null;
+  return <>{awardList(award).map((a) => <span key={a.id} className="badge award"><span aria-hidden>🏆</span>{a.label}</span>)}</>;
 }
 
 /** 알레르기가 있는 학생 표시. 없으면 아무것도 그리지 않는다 (유아유치부 앱과 같은 모양) */

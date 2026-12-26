@@ -54,7 +54,7 @@ create table if not exists junior.students (
   guardian_rel text not null default '모',
   siblings text not null default '' check (char_length(siblings) <= 200), -- 형제자매 학생 이름(직접 적음)
   allergy text not null default '' check (char_length(allergy) <= 200),
-  award text check (award is null or char_length(award) <= 40), -- 상 id (이름은 앱의 src/config/awards.ts)
+  award text check (award is null or char_length(award) <= 200), -- 상 id, 여러 개면 쉼표로 이음 (이름은 앱의 src/config/awards.ts)
   photo text  -- 잘라서 줄인 192×192 이미지(data URL). 원본은 저장하지 않는다
 );
 -- 사진 용량 제한(약 18KB 이하): 무료 한도(DB 500MB) 안에서 관리하기 위한 장치

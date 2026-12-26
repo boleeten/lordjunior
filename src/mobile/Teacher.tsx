@@ -334,7 +334,7 @@ export function StudentDetail() {
         <div className="col center g8">
           <Avatar name={s.name} photo={s.photo} size={88} />
           <strong className="t-xl b">{s.name}</strong>
-          <div className="row g6">
+          <div className="row g6 wrap" style={{ justifyContent: "center" }}>
             <Badge tone="info">{classLabel(cls)}</Badge>
             <Badge tone={s.status === "등록" ? "success" : s.status === "새친구" ? "fresh" : s.status === "장결자" ? "warning" : "neutral"}>{s.status}</Badge>
             <AwardBadge award={s.award} />

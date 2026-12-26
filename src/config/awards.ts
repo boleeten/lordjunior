@@ -15,5 +15,9 @@ export const AWARDS = [
   { id: "jonah", label: "요나상" },
 ] as const;
 
-/** 상 이름. 지정하지 않았거나 목록에 없는 상이면 null */
-export const awardName = (id?: string | null): string | null => AWARDS.find((a) => a.id === id)?.label ?? null;
+/** 저장된 값("joseph,david")에서 목록에 있는 상만 받은 순서대로 */
+export const awardList = (value?: string | null) =>
+  [...new Set((value ?? "").split(","))].flatMap((id) => AWARDS.filter((a) => a.id === id));
+
+/** 상 이름. 여러 개면 "요셉상, 다윗상". 지정하지 않았거나 목록에 없는 상이면 null */
+export const awardName = (value?: string | null): string | null => awardList(value).map((a) => a.label).join(", ") || null;
