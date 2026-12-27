@@ -62,7 +62,8 @@ export default async function handler(req, res) {
   const privateKey = VAPID_PRIVATE_KEY.trim();
   const keyProblem = vapidProblem(publicKey, privateKey);
   if (keyProblem) return res.status(500).json({ error: keyProblem });
-  webpush.setVapidDetails("mailto:admin@attendance.local", publicKey, privateKey);
+  // 발신자는 실제 주소여야 한다. 애플은 .local 메일을 BadJwtToken 으로 거절한다.
+  webpush.setVapidDetails("https://lordjunior.vercel.app", publicKey, privateKey);
 
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -84,8 +85,8 @@ export default async function handler(req, res) {
         sent++;
       } catch (e) {
         lastError = e.body || e.message || String(e.statusCode);
-        // 403: 예전 키로 만든 기기 등록 (다시 등록해야 함)
-        if (e.statusCode === 403 || e.statusCode === 404 || e.statusCode === 410) await sb.from("push_subscriptions").delete().match({ user_id: me.user.id, endpoint: s.endpoint });
+        // 403: 예전 키로 만든 기기 등록 (다시 등록해야 함). BadJwtToken 은 서버 쪽 문제라 등록을 지우지 않는다.
+        if ((e.statusCode === 403 && !/BadJwtToken/.test(lastError)) || e.statusCode === 404 || e.statusCode === 410) await sb.from("push_subscriptions").delete().match({ user_id: me.user.id, endpoint: s.endpoint });
       }
     }
     if (!sent) return res.status(502).json({ error: `기기로 보내지 못했습니다. 내 정보에서 '푸시 알림'을 한 번 더 눌러 기기를 다시 등록해 주세요. (${lastError})` });
