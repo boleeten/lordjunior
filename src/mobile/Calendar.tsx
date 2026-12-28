@@ -8,10 +8,10 @@ import { Button, Icon, Seg, Sheet } from "../ui";
 import { EventInfo, EventRow, EventTag, MonthDots, PeriodNav, useSwipe } from "../ui/CalendarParts";
 import { AppBar, HEAD_TABS, Phone, TEACHER_TABS } from "./Shell";
 
-const monthEvents = (d: Data, month: string) => eventsBetween(d, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1));
+export const monthEvents = (d: Data, month: string) => eventsBetween(d, `${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1));
 
-/** 한 달 일정 전체 목록. 지난 일정은 흐리게 보인다 */
-function MonthList({ month, onOpen }: { month: string; onOpen: (id: string) => void }) {
+/** 한 달 일정 전체 목록 (관리자 PC 달력 아래에서도 쓴다). 지난 일정은 흐리게 보인다 */
+export function MonthList({ month, onOpen }: { month: string; onOpen: (id: string) => void }) {
   const list = monthEvents(useData(), month);
   const today = todayISO();
   return (

@@ -7,6 +7,7 @@ import type { CalendarEvent } from "../lib/types";
 import { Button, Icon, Modal, Sheet, Switch, useEscape } from "../ui";
 import { EventInfo, EventRow, MonthDots, PeriodNav } from "../ui/CalendarParts";
 import { DatePick, ListPick, TimePick } from "../ui/Pickers";
+import { MonthList, monthEvents } from "../mobile/Calendar";
 import { Page } from "./AdminApp";
 
 const LANES = 3;
@@ -66,6 +67,7 @@ export function Calendar() {
   return (
     <Page title="캘린더" week={false} sub={canEdit ? "일정을 등록하면 모든 교사 앱에 보입니다" : "유년부 일정을 봅니다"}>
       {wide ? (
+        <>
         <section className="panel cal-panel">
           <div className="row g8 wrap">
             <button type="button" className="icon-btn soft" aria-label="이전 달" onClick={() => move(-1)}><Icon name="left" size={16} /></button>
@@ -78,6 +80,13 @@ export function Calendar() {
           </div>
           <MonthGrid month={month} canEdit={canEdit} editing={edit} onCreate={(from, to, at) => setEdit({ init: blank(from, to), at })} onOpen={openEvent} onMore={setDayList} onChange={change} />
         </section>
+        {monthEvents(d, month).length > 0 && (
+          <section className="panel">
+            <h2>{+month.slice(5)}월 일정 {monthEvents(d, month).length}개</h2>
+            <MonthList month={month} onOpen={(id) => openEvent(d.events!.find((e) => e.id === id)!)} />
+          </section>
+        )}
+        </>
       ) : (
         <div className="col g16 cal-mobile">
           <PeriodNav title={monthTitle(month)} unit="달" onMove={move} onToday={() => pick(today)} />
