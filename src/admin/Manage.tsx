@@ -550,14 +550,24 @@ export function Students() {
     const idx = { name: col(/^이름/, 0), sex: hasGender ? col(/성별/, 1) : -1, birth: hasBirth ? col(/생년월일|생일/, 2) : -1, g: col(/그룹|부$/, base), gr: col(/학년/, base + 1), no: col(/^반$/, base + 2), guardian: col(/보호자연락처/, base + 3), rel: col(/보호자관계/, base + 4), siblings: col(/형제|자매/, -1), allergy: col(/알레르기|알러지/, -1), status: col(/^상태$/, -1) };
     // 예전 양식의 '학생 연락처' 칸은 읽지 않는다
     const lines = all.slice(1).map((r) => { const at = (i: number) => (i >= 0 ? r[i] ?? "" : ""); return [at(idx.name), at(idx.sex), at(idx.g), at(idx.gr), at(idx.no), at(idx.guardian), at(idx.rel), at(idx.siblings), at(idx.allergy), at(idx.birth), at(idx.status)]; });
-    // 이름만 있으면 등록한다. 그룹·학년·반이 비었거나 맞는 반이 없으면 '반 미배정'으로 등록. 상태가 비었으면 '등록'
+    // 규칙 (초등부 docs/학생_CSV_일괄등록_규칙.md 와 같다)
+    // · 같은 이름이 한 명이면 덮어쓰고, 여러 명이면 생년월일·보호자 연락처로 고른다. 못 고르면 새로 추가 (졸업 학생 제외)
+    // · 채운 칸만 덮어쓰고 빈 칸은 기존 정보를 둔다. 맞는 반이 없으면 기존 반을 둔다
+    // · 새 학생은 이름만 있으면 등록한다. 맞는 반이 없으면 '반 미배정', 상태가 비었으면 '등록'
     const clean = (v?: string) => (v ?? "").trim();
     const num = (v?: string) => clean(v).replace(/[^0-9]/g, "");
     const wrong: string[] = [];
-    const unassigned: string[] = [];
-    const list = lines.flatMap(([rawName, sex, g, gr, no, guardian, rel, siblings, allergy, birth, rawStatus], i) => {
+    const dup: string[] = [];
+    type Row = Omit<Student, "id"> & { id?: string };
+    // 확인이 모두 끝난 뒤에 저장하려고 복사본에 먼저 적용한다
+    const pool: Row[] = d.students.filter((x) => x.status !== "졸업").map((x) => ({ ...x }));
+    const changed = new Set<Row>();
+    // 파일 안에 같은 이름이 여러 줄이면 서로 다른 학생일 수 있으므로 '여러 명'으로 본다 (뒷줄이 앞줄을 덮지 않게)
+    const inFile = new Map<string, number>();
+    for (const [n] of lines) inFile.set(clean(n), (inFile.get(clean(n)) ?? 0) + 1);
+    lines.forEach(([rawName, sex, g, gr, no, guardian, rel, siblings, allergy, birth, rawStatus], i) => {
       const name = clean(rawName);
-      if (!name) return [];
+      if (!name) return;
       const gender: Gender | null = /^\s*(남|남자|M)\s*$/i.test(sex ?? "") ? "남" : /^\s*(여|여자|F)\s*$/i.test(sex ?? "") ? "여" : null;
       // 학년이나 반 칸에 '새친구'라고 적으면 그 부의 새친구반
       // 상태 칸이 '새친구'여도 마찬가지
@@ -567,18 +577,41 @@ export function Students() {
       const status = STATUSES.find((x) => x === text);
       const at = `${i + 2}번째 줄 ${name}`;
       if (!status) wrong.push(`${at}: 상태 '${text}'은(는) 없는 상태입니다. (${STATUSES.join(", ")} 중 하나)`);
-      else if (status === "진급예정" && (c ? c.grade !== GRADES[0] : !!clean(gr) && parseGrade(gr) !== GRADES[0])) wrong.push(`${at}: 진급예정은 ${gradeName(GRADES[0])} 반만 적을 수 있습니다.`);
-      else if (status === "장결자" && !c) wrong.push(`${at}: 장결자는 복귀할 반을 적어 주세요.`);
-      if (!c && !(status === "진급예정" && !clean(no))) unassigned.push(name); // 진급예정은 반을 비워 두고 나중에 정해도 된다
-      return [{ name, gender, birthDate: parseBirth(birth), classId: c ? c.id : "", status: status ?? "등록", phone: "", guardianPhone: clean(guardian), guardianRel: clean(rel), siblings: clean(siblings).slice(0, 200), allergy: clean(allergy).slice(0, 200) }];
+      const birthDate = parseBirth(birth);
+      const gp = num(guardian);
+      const named = pool.filter((x) => x.name.trim() === name);
+      const many = named.length > 1 || inFile.get(name)! > 1;
+      const same = many ? named.filter((x) => (birthDate || gp) && (!birthDate || x.birthDate === birthDate) && (!gp || num(x.guardianPhone) === gp)) : named;
+      let row = same.length === 1 ? same[0] : undefined;
+      if (!row) {
+        if (named.length) dup.push(name);
+        row = { name, gender: null, birthDate: null, classId: "", status: "등록", phone: "", guardianPhone: "", guardianRel: "", siblings: "", allergy: "" };
+        pool.push(row);
+      }
+      changed.add(row);
+      if (c) row.classId = c.id;
+      if (status && (clean(rawStatus) || (nf && c))) row.status = status;
+      if (gender) row.gender = gender;
+      if (birthDate) row.birthDate = birthDate;
+      if (clean(guardian)) row.guardianPhone = clean(guardian);
+      if (clean(rel)) row.guardianRel = clean(rel);
+      if (clean(siblings)) row.siblings = clean(siblings).slice(0, 200);
+      if (clean(allergy)) row.allergy = clean(allergy).slice(0, 200);
+      const now = d.classes.find((x) => x.id === row.classId);
+      if (status === "진급예정" && (now ? now.grade !== GRADES[0] : !!clean(gr) && parseGrade(gr) !== GRADES[0])) wrong.push(`${at}: 진급예정은 ${gradeName(GRADES[0])} 반만 적을 수 있습니다.`);
+      else if (status === "장결자" && !now) wrong.push(`${at}: 장결자는 복귀할 반을 적어 주세요.`);
     });
-    // 잘못 적은 줄이 있으면 한 명도 등록하지 않는다 (고쳐서 다시 올릴 때 두 번 등록되지 않게)
+    // 잘못 적은 줄이 있으면 한 명도 등록하지 않는다 (일부만 바뀌지 않게)
     if (wrong.length) return window.alert(`등록하지 않았습니다. 아래 줄을 고쳐서 다시 올려 주세요.\n\n${wrong.slice(0, 8).join("\n")}${wrong.length > 8 ? `\n외 ${wrong.length - 8}줄` : ""}`);
-    list.forEach((x) => upsertStudent(x));
+    const list = [...changed];
     const ok = list.length;
+    const updated = list.filter((x) => x.id).length;
+    // 진급예정은 반을 비워 두고 나중에 정해도 된다
+    const unassigned = list.filter((x) => !x.classId && x.status !== "진급예정").map((x) => x.name);
+    list.forEach((x) => upsertStudent(x));
     const pre = list.filter((x) => x.status === "진급예정");
     if (!ok) return toast("등록할 학생이 없습니다. 첫 칸에 학생 이름이 있는지 확인해 주세요.", "error");
-    toast(`${ok}명 등록${pre.length ? ` (진급예정 ${pre.length}명)` : ""}${unassigned.length ? ` · 그중 ${unassigned.length}명은 반 미배정(반 정보 없음): ${unassigned.slice(0, 3).join(", ")}${unassigned.length > 3 ? " 등" : ""} — 반 필터 '미배정'에서 확인 후 반을 지정해 주세요.` : ""}`);
+    toast(`${ok - updated}명 새로 등록 · ${updated}명 기존 정보 덮어씀${dup.length ? ` · 같은 이름이 여러 명이라 새로 추가: ${dup.slice(0, 3).join(", ")}${dup.length > 3 ? " 등" : ""}` : ""}${pre.length ? ` (진급예정 ${pre.length}명)` : ""}${unassigned.length ? ` · 그중 ${unassigned.length}명은 반 미배정(반 정보 없음): ${unassigned.slice(0, 3).join(", ")}${unassigned.length > 3 ? " 등" : ""} — 반 필터 '미배정'에서 확인 후 반을 지정해 주세요.` : ""}`);
     // 진급예정은 상태 필터를 골라야 보이므로, 진급예정만 올렸으면 그 목록을 보여 준다
     const showPre = pre.length === ok;
     if (unassigned.length) setClassId("none");
