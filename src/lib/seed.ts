@@ -1,6 +1,6 @@
 // 데모 모드용 예시 데이터. 실제 인물이 아닌 가상의 이름·연락처다.
 import { addDays } from "./calendar";
-import { addWeeks, currentSunday, sundaysOfYear, ym } from "./date";
+import { addWeeks, currentSunday, lunarOf, sundaysOfYear, todayISO, ym } from "./date";
 import { classLong, classShort, GRADES, GROUPS } from "../config/dept";
 
 // 데모 데이터는 1·2·3학년으로 만든다
@@ -91,6 +91,16 @@ export function buildSeed(): Data {
     pushAllowed: false,
     adminScope: "학생 데이터 조회",
   });
+
+  // 교사 생년월일: 이번 달 생일(양력·음력)이 보이도록 오늘 날짜를 기준으로 몇 명만
+  const thisMonth = todayISO().slice(5, 7);
+  const lunar = lunarOf(`${todayISO().slice(0, 7)}-20`);
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const birth = (name: string, birthDate: string, birthLunar = false) => Object.assign(users.find((u) => u.name === name)!, { birthDate, birthLunar });
+  birth("이정훈", `1984-${thisMonth}-12`);
+  birth("장미래", `1979-${p2(lunar.m)}-${p2(lunar.d)}`, true);
+  birth("박성민", `1972-${todayISO().slice(5)}`);
+  birth("김은혜", "1990-05-08");
 
   // ── 학생 ──
   const students: Student[] = [];

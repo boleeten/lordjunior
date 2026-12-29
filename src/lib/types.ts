@@ -22,6 +22,8 @@ export interface User {
   mustChangePassword: boolean;
   pushAllowed: boolean;
   adminScope?: string;
+  birthDate?: string | null; // 교사 생년월일 YYYY-MM-DD (birthLunar면 음력 날짜)
+  birthLunar?: boolean;
 }
 
 export interface ClassRoom {
