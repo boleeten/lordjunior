@@ -103,12 +103,12 @@ export function MessagePopup({ base }: { base: Base }) {
     setHidden(ids);
   };
   const open = () => nav(`${base}/messages/${show[cur].id}`);
+  const today = () => {
+    const ids = [...new Set([...todayIds(), ...unread.map((m) => m.id)])];
+    setTodayIds(ids);
+    setHidden((h) => [...new Set([...h, ...ids])]);
+  };
   if (tall) {
-    const today = () => {
-      const ids = [...new Set([...todayIds(), ...unread.map((m) => m.id)])];
-      setTodayIds(ids);
-      setHidden((h) => [...new Set([...h, ...ids])]);
-    };
     return (
       <PhotoPopup
         onClose={later}
@@ -193,6 +193,7 @@ export function MessagePopup({ base }: { base: Base }) {
         <Button variant="outline" size="l" onClick={later}>나중에 보기</Button>
         <Button size="l" className="grow" onClick={open}>{show[cur]?.images.length ? "크게 보기" : "자세히 보기"}</Button>
       </div>
+      <button type="button" className="muted t-sm" style={{ alignSelf: "center", padding: "8px 16px" }} onClick={today}>오늘 그만 보기</button>
     </Sheet>
   );
 }
