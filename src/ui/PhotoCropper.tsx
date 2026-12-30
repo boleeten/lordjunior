@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Icon, Sheet } from "./index";
 
-/** 저장 정책: 192×192 정사각형, 한 장당 약 12KB 이하 */
-export const PHOTO_SIZE = 192;
-export const PHOTO_MAX_CHARS = 16000; // base64 글자 수. 약 12KB
+/** 저장 정책: 480×480 정사각형, 한 장당 약 70KB 이하 */
+export const PHOTO_SIZE = 480;
+export const PHOTO_MAX_CHARS = 96000; // base64 글자 수. 약 70KB
 const VIEW = 280; // 화면에 보이는 자르기 영역(px)
 
 function encode(canvas: HTMLCanvasElement): string {
