@@ -124,12 +124,13 @@ function StudentBirthdays() {
   );
 }
 
-/** 반을 맡지 않은 교사·행정팀의 교사 홈: 교사 공지, 일정, 이번 달 생일, 관리자 화면 바로가기 */
+/** 반을 맡지 않은 교사·부장교사·행정팀의 교사 홈: 교사 공지, 일정, 이번 달 생일, 관리자 화면 바로가기 */
 function StaffHome() {
   const d = useData();
   const u = useMe()!;
   const nav = useNavigate();
   const admin = isAdmin(u);
+  const head = u.roles.includes("head");
   const inbox = inboxOf(d, u.id);
   // 받은 메세지가 없는 관리자는 보낸 교사 공지 전체에서 최근 것을 본다
   const notices = (inbox.length ? inbox : admin ? (d.messages ?? []) : []).slice(0, 3);
@@ -145,7 +146,7 @@ function StaffHome() {
           <Icon name="right" size={20} />
         </button>
       )}
-      {!admin && <p className="empty">배정된 담당 반이 없습니다. 관리자에게 문의해 주세요.</p>}
+      {!admin && !head && <p className="empty">배정된 담당 반이 없습니다. 관리자에게 문의해 주세요.</p>}
       <div className="row between">
         <h2 className="t-base b">교사 공지</h2>
         <Link to={inbox.length || !admin ? "/t/messages" : "/admin/messages"} className="t-xs c-primary">모두 보기</Link>
@@ -160,7 +161,8 @@ function StaffHome() {
         ))}
       </div>
       <MonthEvents base="/t" />
-      <StudentBirthdays />
+      {/* 관리자 권한이 없는 부장교사는 전체 학생을 읽을 수 없어 교사 생일만 (부장 홈과 같게) */}
+      {(admin || !head) && <StudentBirthdays />}
       <TeacherBirthdays />
     </div>
   );
@@ -308,6 +310,7 @@ export function Notifications({ base }: { base: "/t" | "/h" }) {
   const u = useMe()!;
   const nav = useNavigate();
   const mine = visibleNotifications(d, u.id);
+  const noClassHead = u.roles.includes("head") && !d.assignments.some((a) => a.userId === u.id);
   const group = (label: string, list: typeof mine) =>
     list.length > 0 && (
       <>
@@ -321,7 +324,7 @@ export function Notifications({ base }: { base: "/t" | "/h" }) {
               style={{ padding: 16, alignItems: "flex-start", textAlign: "left", width: "100%" }}
               onClick={() => {
                 markRead(n.id);
-                nav(n.link ?? `${base}/check?date=${n.date}`);
+                nav(n.link ?? `${noClassHead ? "/h" : base}/check?date=${n.date}`);
               }}
             >
               <span className="icon-btn" style={{ width: 40, height: 40, borderRadius: 20, background: n.read ? "var(--soft)" : n.kind === "reply" || n.kind === "message" ? "var(--soft)" : "var(--error-soft)", color: n.read ? "var(--text)" : n.kind === "reply" || n.kind === "message" ? "var(--primary)" : "var(--error)" }}>
@@ -620,12 +623,14 @@ export function MyInfo({ base }: { base: "/t" | "/h" }) {
     // 이 기기를 지금 서버 키로 다시 등록한 뒤 보낸다 (예전 키로 된 등록이면 알림이 오지 않는다)
     const reg = await enablePush(u.id);
     if (!reg.ok) return toast(reg.message, "error");
-    const r = await sendTestNotification(`${base}/check`);
+    const r = await sendTestNotification(`${checkBase}/check`);
     toast(r.message, r.ok ? "info" : "error");
   };
   const curGroup = currentTeacherGroup(u.id);
   const otherGroups = base === "/t" ? teacherGroups(u.id).filter((g) => g !== curGroup) : [];
-  const other = base === "/t" && u.roles.includes("head") ? "/h" : base === "/h" && d.assignments.some((a) => a.userId === u.id) ? "/t" : null;
+  const other = base === "/t" && u.roles.includes("head") ? "/h" : base === "/h" ? "/t" : null;
+  const hasClass = d.assignments.some((a) => a.userId === u.id);
+  const checkBase = base === "/t" && other && !hasClass ? "/h" : base; // 반 없는 부장교사의 출석체크는 교사 출석체크
   return (
     <Phone tabs={base === "/t" ? TEACHER_TABS : HEAD_TABS}>
       <AppBar title="내 정보" />
@@ -654,7 +659,7 @@ export function MyInfo({ base }: { base: "/t" | "/h" }) {
         )}
         <div className="card list">
           {other && (
-            <Link to={other} className="menu-row"><Icon name="refresh" /><span className="grow sb">{other === "/h" ? "부장교사 화면으로 전환" : "담당 반 화면으로 전환"}</span><Icon name="right" size={16} /></Link>
+            <Link to={other} className="menu-row"><Icon name="refresh" /><span className="grow sb">{other === "/h" ? "부장교사 화면으로 전환" : hasClass ? "담당 반 화면으로 전환" : "교사 홈으로 전환"}</span><Icon name="right" size={16} /></Link>
           )}
           {otherGroups.map((g) => (
             <button key={g} type="button" className="menu-row" onClick={() => { setTeacherGroup(g); toast(`${g}부 담당 반으로 이동했습니다.`); nav("/t", { replace: true }); }}>
