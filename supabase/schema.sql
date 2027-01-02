@@ -524,3 +524,29 @@ commit;
 
 -- 확인용: 처음 실행했을 때 표 17개, 반 23개(일반 21 + 새친구 2)가 나오면 완료
 select count(*) as "만들어진 표", (select count(*) from junior.classes) as "반" from pg_tables where schemaname = 'junior';
+
+-- ───────── 화면 선택 배경이미지 (2027-01-02) ─────────
+--  * 보기: 로그인한 교사·관리자
+--  * 올리기·바꾸기·삭제: 계정 총괄(owner)만
+
+create table if not exists junior.theme_background (
+  id int primary key default 1 check (id = 1),
+  image text not null check (image ~ '^data:image/(jpeg|png|webp);base64,' and length(image) <= 720000),
+  width int not null check (width > 0),
+  height int not null check (height > 0),
+  bytes int not null check (bytes > 0),
+  updated_at timestamptz not null default now()
+);
+alter table junior.theme_background enable row level security;
+revoke all on junior.theme_background from public, anon, authenticated;
+grant select, insert, update, delete on junior.theme_background to authenticated;
+
+drop policy if exists theme_bg_read on junior.theme_background;
+create policy theme_bg_read on junior.theme_background for select to authenticated using (junior.is_member());
+drop policy if exists theme_bg_insert on junior.theme_background;
+create policy theme_bg_insert on junior.theme_background for insert to authenticated with check (junior.is_member() and junior.has_role('owner'));
+drop policy if exists theme_bg_update on junior.theme_background;
+create policy theme_bg_update on junior.theme_background for update to authenticated
+  using (junior.is_member() and junior.has_role('owner')) with check (junior.is_member() and junior.has_role('owner'));
+drop policy if exists theme_bg_delete on junior.theme_background;
+create policy theme_bg_delete on junior.theme_background for delete to authenticated using (junior.is_member() and junior.has_role('owner'));

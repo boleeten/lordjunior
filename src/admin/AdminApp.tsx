@@ -16,6 +16,7 @@ import { InstallGuide } from "../ui/InstallGuide";
 import { Notes, StudentAttendance, TeacherAttendance } from "./Records";
 import { Messages } from "./Messages";
 import { Calendar } from "./Calendar";
+import { ThemeSettings } from "./Theme";
 import { Accounts, NotifySettings, Sheets, YearSettings } from "./Settings";
 
 const DateCtx = createContext<{ date: string; setDate: (d: string) => void }>({ date: currentSunday(), setDate: () => {} });
@@ -38,6 +39,7 @@ const MENU = [
   ["messages", "mail", "교사별 메세지 전달"],
   ["calendar", "calendarPlain", "캘린더"],
   ["accounts", "shield", "관리자 계정 관리"],
+  ["theme", "image", "배경이미지 설정"],
 ] as const;
 
 let openSidebar: (() => void) | null = null;
@@ -292,7 +294,7 @@ export default function AdminApp() {
             </div>
           </Link>
           <nav className="col g4" aria-label="관리자 메뉴">
-            {MENU.filter(([to]) => (to !== "accounts" || u.roles.includes("super")) && (to !== "year" || SHOW_YEAR_MENU)).map(([to, icon, label]) => (
+            {MENU.filter(([to]) => (to !== "accounts" || u.roles.includes("super")) && (to !== "theme" || u.roles.includes("owner")) && (to !== "year" || SHOW_YEAR_MENU)).map(([to, icon, label]) => (
               <NavLink key={to} to={`/admin/${to}`} end={to === ""} onClick={() => setOpen(false)}>
                 <Icon name={icon} />
                 {label}
@@ -319,6 +321,7 @@ export default function AdminApp() {
           <Route path="messages" element={<Messages />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="accounts" element={<Accounts />} />
+          {u.roles.includes("owner") && <Route path="theme" element={<ThemeSettings />} />}
           <Route path="*" element={<Dashboard />} />
         </Routes>
       </div>
