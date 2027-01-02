@@ -91,6 +91,39 @@ function TeacherBirthdays() {
   );
 }
 
+/** 전체 학생의 이번 달 생일 (반 없는 교사 홈, 부장 홈) */
+function StudentBirthdays() {
+  const d = useData();
+  const today = todayISO();
+  const month = +today.slice(5, 7);
+  const active = d.students.filter((s) => s.status !== "졸업" && s.status !== "교회이동" && s.status !== "진급예정");
+  const birthdays = monthBirthdays(active, month, today);
+  return (
+    <>
+      <div className="row between">
+        <h2 className="t-base b">이번 달 생일</h2>
+        <strong className="c-primary">{birthdays.length}명</strong>
+      </div>
+      <div className="card pad col g16">
+        {birthdays.length === 0 && <p className="muted" style={{ textAlign: "center" }}>{month}월에 생일인 학생이 없습니다.</p>}
+        {birthdays.map(({ s, day, isToday }) => {
+          const c = d.classes.find((x) => x.id === s.classId);
+          return (
+            <div key={s.id} className="row g12">
+              <Avatar name={s.name} photo={s.photo} />
+              <div className="col g2 grow">
+                <strong className="t-base sb">{s.name}</strong>
+                <span className="t-xs muted">{c ? `${classLabel(c)} · ` : ""}{month}월 {day}일</span>
+              </div>
+              {isToday && <Badge tone="error">오늘</Badge>}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 /** 반을 맡지 않은 교사·행정팀의 교사 홈: 교사 공지, 일정, 이번 달 생일, 관리자 화면 바로가기 */
 function StaffHome() {
   const d = useData();
@@ -100,10 +133,6 @@ function StaffHome() {
   const inbox = inboxOf(d, u.id);
   // 받은 메세지가 없는 관리자는 보낸 교사 공지 전체에서 최근 것을 본다
   const notices = (inbox.length ? inbox : admin ? (d.messages ?? []) : []).slice(0, 3);
-  const today = todayISO();
-  const month = +today.slice(5, 7);
-  const active = d.students.filter((s) => s.status !== "졸업" && s.status !== "교회이동" && s.status !== "진급예정");
-  const birthdays = monthBirthdays(active, month, today);
   return (
     <div className="mbody col g16">
       {admin && (
@@ -131,26 +160,7 @@ function StaffHome() {
         ))}
       </div>
       <MonthEvents base="/t" />
-      <div className="row between">
-        <h2 className="t-base b">이번 달 생일</h2>
-        <strong className="c-primary">{birthdays.length}명</strong>
-      </div>
-      <div className="card pad col g16">
-        {birthdays.length === 0 && <p className="muted" style={{ textAlign: "center" }}>{month}월에 생일인 학생이 없습니다.</p>}
-        {birthdays.map(({ s, day, isToday }) => {
-          const c = d.classes.find((x) => x.id === s.classId);
-          return (
-            <div key={s.id} className="row g12">
-              <Avatar name={s.name} photo={s.photo} />
-              <div className="col g2 grow">
-                <strong className="t-base sb">{s.name}</strong>
-                <span className="t-xs muted">{c ? `${classLabel(c)} · ` : ""}{month}월 {day}일</span>
-              </div>
-              {isToday && <Badge tone="error">오늘</Badge>}
-            </div>
-          );
-        })}
-      </div>
+      <StudentBirthdays />
       <TeacherBirthdays />
     </div>
   );
@@ -284,6 +294,9 @@ export function HeadHome() {
           ))}
         </div>
         <MonthEvents base="/h" />
+        {/* 관리자 권한이 없는 부장교사는 전체 학생을 읽을 수 없어 '0명'으로 잘못 보이므로 교사 생일만 */}
+        {isAdmin(u) && <StudentBirthdays />}
+        <TeacherBirthdays />
       </div>
       <MessagePopup base="/h" />
     </Phone>
